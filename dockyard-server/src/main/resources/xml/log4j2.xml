@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN" monitorInterval="30" dest="err">
+    <Properties>
+        <property name="LOG_NAME">dockyard-server</property>
+        <property name="LOG_PATH">./logs/${LOG_NAME}</property>
+        <property name="MAX_HISTORY">7</property>
+        <property name="QUEUE_SIZE">1024</property>
+        <property name="IMMEDIATE_FLUSH">true</property>
+        <property name="SYS_LOG_LEVEL">INFO</property>
+        <!-- [%X{traceId}] matches the trace id written by TraceIdFilter (MDC key traceId),
+             so the trace id returned in a 500 response can be grepped straight to the log lines -->
+        <property name="CONSOLE_LOG_PATTERN">[%d{yyyy-MM-dd HH:mm:ss.SSS}] [%X{traceId}] [%thread] [%-5level] [%F:%L] %logger - %msg%n</property>
+        <property name="FILE_LOG_PATTERN">[%d{yyyy-MM-dd HH:mm:ss.SSS}] [%X{traceId}] [%thread] [%-5level] [%F:%L] %logger - %msg%n</property>
+    </Properties>
+
+    <Appenders>
+        <Console name="STDOUT" target="SYSTEM_OUT">
+            <ThresholdFilter level="INFO" onMatch="ACCEPT" onMismatch="DENY"/>
+            <PatternLayout pattern="${CONSOLE_LOG_PATTERN}"/>
+        </Console>
+        <RollingFile name="APPLICATION" fileName="${LOG_PATH}/application/application.log"
+                     filePattern="${LOG_PATH}/application/application.log.%d{yyyy-MM-dd-HH}">
+            <PatternLayout pattern="${FILE_LOG_PATTERN}"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+            </Policies>
+            <DefaultRolloverStrategy max="${MAX_HISTORY}"/>
+        </RollingFile>
+        <Async name="ASYNC_APPLICATION" bufferSize="${QUEUE_SIZE}" includeLocation="true">
+            <AppenderRef ref="APPLICATION"/>
+        </Async>
+    </Appenders>
+
+    <Loggers>
+        <Logger name="org.springframework" level="ERROR"/>
+        <Logger name="org.eclipse.jetty" level="ERROR"/>
+        <Root level="${SYS_LOG_LEVEL}">
+            <AppenderRef ref="STDOUT"/>
+            <AppenderRef ref="ASYNC_APPLICATION"/>
+        </Root>
+    </Loggers>
+</Configuration>

@@ -1,0 +1,29 @@
+# ================================================================================================================
+# Production profile: every secret is a mandatory environment variable with NO default value.
+# Startup fails with a readable error when one is missing; never fall back to repo defaults here.
+# ================================================================================================================
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: ${DOCKYARD_DATASOURCE_URL}
+    # Production requires explicit env vars; startup fails when missing
+    username: ${DOCKYARD_DATASOURCE_USERNAME}
+    password: ${DOCKYARD_DATASOURCE_PASSWORD}
+
+dockyard:
+  mybatis:
+    # SQL printing off in production: serializing SQL parameters and full result sets
+    # into strings multiplies heap usage on large queries
+    print-sql: false
+  jwt:
+    # Mandatory: inject a >= 32 character random secret via JWT_SECRET
+    secret: ${JWT_SECRET}
+  jenkins:
+    # Fallback super admin account/password (see AuthService#loginByConfigAccount).
+    # Once fully migrated to DB users, also inject DOCKYARD_JENKINS_INSECURE_DEFAULTS_ALLOWED=false
+    # to keep the startup self-check strict.
+    login-username: ${DOCKYARD_JENKINS_LOGIN_USERNAME}
+    login-password: ${DOCKYARD_JENKINS_LOGIN_PASSWORD}

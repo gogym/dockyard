@@ -1,0 +1,160 @@
+/**
+ * 统一设计系统 - Design Tokens
+ * 基于 @arco-themes/vue-taolu-publishing-platform 主题
+ * 
+ * 使用方式：
+ * 1. 在组件样式中直接使用 CSS 变量
+ * 2. 使用工具类（如 .spacing-md, .text-primary）
+ * 3. 使用 Less 变量（通过 @import 引入）
+ */
+
+// ==========================================
+// 1. 颜色系统
+// ==========================================
+
+// 主色调
+:root {
+  --design-primary: var(--color-primary, #07C160);
+  --design-primary-light: var(--color-primary-light-1, #E8FFEf);
+  --design-primary-dark: var(--color-primary-7, #04A457);
+  
+  // 功能色
+  --design-success: var(--color-success, #07C160);
+  --design-warning: var(--color-warning, #FFC300);
+  --design-danger: var(--color-danger, #FA5151);
+  --design-info: var(--color-link, #165DFF);
+}
+
+// ==========================================
+// 2. 间距系统 (基于 4px 网格)
+// ==========================================
+
+:root {
+  // 超小间距
+  --spacing-xs: 4px;
+  --spacing-xs-sm: 6px;
+  
+  // 小间距
+  --spacing-sm: 8px;
+  --spacing-sm-md: 12px;
+  
+  // 中间距
+  --spacing-md: 16px;
+  --spacing-md-lg: 20px;
+  
+  // 大间距
+  --spacing-lg: 24px;
+  --spacing-lg-xl: 32px;
+  
+  // 超大间距
+  --spacing-xl: 40px;
+  --spacing-xxl: 48px;
+  --spacing-xxxl: 64px;
+}
+
+// ==========================================
+// 3. 圆角系统
+// ==========================================
+
+:root {
+  --radius-none: 0;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-xxl: 16px;
+  --radius-full: 9999px;
+  --radius-circle: 50%;
+}
+
+// ==========================================
+// 4. 字体系统
+// ==========================================
+
+:root {
+  // 字体大小
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 20px;
+  --text-3xl: 24px;
+  --text-4xl: 28px;
+  --text-5xl: 32px;
+  
+  // 字重
+  --font-light: 300;
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+  
+  // 行高
+  --leading-tight: 1.25;
+  --leading-snug: 1.375;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.625;
+  --leading-loose: 2;
+  
+  // 字体系列
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, PingFang SC, Hiragino Sans GB, noto sans, Microsoft YaHei, Helvetica Neue, Helvetica, Arial, sans-serif;
+  --font-mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+}
+
+// ==========================================
+// 5. 阴影系统
+// ==========================================
+
+:root {
+  --shadow-none: none;
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-base: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+  --shadow-xl: 0 12px 36px rgba(0, 0, 0, 0.15);
+  --shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+}
+
+// ==========================================
+// 6. 过渡动画
+// ==========================================
+
+:root {
+  --transition-fast: 150ms;
+  --transition-base: 200ms;
+  --transition-slow: 300ms;
+  --transition-slower: 500ms;
+  
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+// ==========================================
+// 7. Z-Index 层级
+// ==========================================
+
+:root {
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-fixed: 1030;
+  --z-modal-backdrop: 1040;
+  --z-modal: 1050;
+  --z-popover: 1060;
+  --z-tooltip: 1070;
+}
+
+// ==========================================
+// 8. 断点系统
+// ==========================================
+
+:root {
+  --breakpoint-sm: 576px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 992px;
+  --breakpoint-xl: 1200px;
+  --breakpoint-xxl: 1600px;
+}

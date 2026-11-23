@@ -1,0 +1,835 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-base);
+  font-family: var(--font-sans);
+  background-color: var(--color-bg-1);
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-font-smoothing: antialiased;
+}
+
+// ==========================================
+// 导入设计系统 Token
+// ==========================================
+@import './design-tokens.less';
+@import './breakpoint.less';
+
+// ==========================================
+// 统一工具类
+// ==========================================
+
+// 间距工具类
+.spacing-xs { margin: var(--spacing-xs); }
+.spacing-sm { margin: var(--spacing-sm); }
+.spacing-md { margin: var(--spacing-md); }
+.spacing-lg { margin: var(--spacing-lg); }
+.spacing-xl { margin: var(--spacing-xl); }
+
+.padding-xs { padding: var(--spacing-xs); }
+.padding-sm { padding: var(--spacing-sm); }
+.padding-md { padding: var(--spacing-md); }
+.padding-lg { padding: var(--spacing-lg); }
+.padding-xl { padding: var(--spacing-xl); }
+
+// 圆角工具类
+.radius-xs { border-radius: var(--radius-xs); }
+.radius-sm { border-radius: var(--radius-sm); }
+.radius-md { border-radius: var(--radius-md); }
+.radius-lg { border-radius: var(--radius-lg); }
+.radius-xl { border-radius: var(--radius-xl); }
+.radius-full { border-radius: var(--radius-full); }
+.radius-circle { border-radius: var(--radius-circle); }
+
+// 阴影工具类
+.shadow-sm { box-shadow: var(--shadow-sm); }
+.shadow-base { box-shadow: var(--shadow-base); }
+.shadow-md { box-shadow: var(--shadow-md); }
+.shadow-lg { box-shadow: var(--shadow-lg); }
+.shadow-xl { box-shadow: var(--shadow-xl); }
+
+// 字体大小工具类
+.text-xs { font-size: var(--text-xs); }
+.text-sm { font-size: var(--text-sm); }
+.text-base { font-size: var(--text-base); }
+.text-lg { font-size: var(--text-lg); }
+.text-xl { font-size: var(--text-xl); }
+.text-2xl { font-size: var(--text-2xl); }
+.text-3xl { font-size: var(--text-3xl); }
+
+// 字重工具类
+.font-normal { font-weight: var(--font-normal); }
+.font-medium { font-weight: var(--font-medium); }
+.font-semibold { font-weight: var(--font-semibold); }
+.font-bold { font-weight: var(--font-bold); }
+
+// 文本颜色工具类
+.text-primary { color: var(--color-text-1); }
+.text-secondary { color: var(--color-text-2); }
+.text-tertiary { color: var(--color-text-3); }
+.text-placeholder { color: var(--color-text-4); }
+.text-brand { color: var(--color-primary); }
+.text-success { color: var(--color-success); }
+.text-warning { color: var(--color-warning); }
+.text-danger { color: var(--color-danger); }
+
+// 背景色工具类
+.bg-page { background-color: var(--color-bg-1); }
+.bg-container { background-color: var(--color-bg-2); }
+.bg-fill { background-color: var(--color-fill-1); }
+.bg-primary { background-color: var(--color-primary); }
+.bg-success { background-color: var(--color-success); }
+.bg-warning { background-color: var(--color-warning); }
+.bg-danger { background-color: var(--color-danger); }
+
+// ==========================================
+// 全局控件圆角：覆盖 Arco 圆角变量（默认 2px/4px/8px 直角感太强）
+// 按钮/输入框/选择器/分页等控件引用 small，弹层用 medium，弹窗卡片用 large
+// 用 html body 提升特异性，保证无论与 Arco 样式的加载顺序如何都能生效
+// ==========================================
+html body {
+  --border-radius-small: 6px;
+  --border-radius-medium: 8px;
+  --border-radius-large: 10px;
+}
+
+// ==========================================
+// 统一卡片圆角
+// ==========================================
+.arco-card {
+  border-radius: var(--border-radius-large);
+}
+
+// ==========================================
+// 统一卡片样式规范
+// ==========================================
+.general-card {
+  border-radius: var(--border-radius-large);
+  border: none;
+  background-color: var(--color-bg-2);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: all 0.3s ease;
+  
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  }
+  
+  & > .arco-card-header {
+    height: auto;
+    padding: 20px;
+    border: none;
+    border-bottom: 1px solid var(--color-border-2);
+    background-color: transparent;
+  }
+  
+  & > .arco-card-body {
+    padding: 20px;
+  }
+}
+
+// 页面容器
+.page-container {
+  padding: 20px;
+  background-color: var(--color-bg-1);
+  min-height: calc(100vh - 60px);
+}
+
+// 内容卡片
+.content-card {
+  background-color: var(--color-bg-2);
+  border-radius: var(--border-radius-large);
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+// 工具栏
+.toolbar-wrapper {
+  background-color: var(--color-bg-2);
+  padding: 16px 20px;
+  border-radius: var(--border-radius-large);
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+// ==========================================
+// 统一颜色使用规范
+// ==========================================
+
+// 主色调 - 使用主题绿色
+.primary-color {
+  color: var(--color-primary);
+}
+
+.primary-bg {
+  background-color: var(--color-primary);
+}
+
+// 文本颜色规范
+.text-primary {
+  color: var(--color-text-1);
+}
+
+.text-secondary {
+  color: var(--color-text-2);
+}
+
+.text-tertiary {
+  color: var(--color-text-3);
+}
+
+.text-placeholder {
+  color: var(--color-text-4);
+}
+
+// 背景色规范
+.bg-container {
+  background-color: var(--color-bg-2);
+}
+
+.bg-page {
+  background-color: var(--color-bg-1);
+}
+
+.bg-hover {
+  background-color: var(--color-fill-2);
+}
+
+// 边框颜色规范
+.border-light {
+  border-color: var(--color-border-1);
+}
+
+.border-default {
+  border-color: var(--color-border-2);
+}
+
+// ==========================================
+// 统一圆角规范
+// ==========================================
+.radius-small {
+  border-radius: var(--border-radius-small); // 2px
+}
+
+.radius-medium {
+  border-radius: var(--border-radius-medium); // 4px
+}
+
+.radius-large {
+  border-radius: var(--border-radius-large); // 8px
+}
+
+.radius-circle {
+  border-radius: var(--border-radius-circle); // 50%
+}
+
+// ==========================================
+// 统一阴影规范
+// ==========================================
+.shadow-light {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.shadow-medium {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.shadow-heavy {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+// ==========================================
+// 统一间距规范
+// ==========================================
+.spacing-xs {
+  margin: 4px;
+}
+
+.spacing-sm {
+  margin: 8px;
+}
+
+.spacing-md {
+  margin: 16px;
+}
+
+.spacing-lg {
+  margin: 24px;
+}
+
+.spacing-xl {
+  margin: 32px;
+}
+
+// 内边距
+.padding-xs {
+  padding: 4px;
+}
+
+.padding-sm {
+  padding: 8px;
+}
+
+.padding-md {
+  padding: 16px;
+}
+
+.padding-lg {
+  padding: 24px;
+}
+
+.padding-xl {
+  padding: 32px;
+}
+
+// ==========================================
+// 通用组件样式
+// ==========================================
+
+// 表格样式
+.arco-table {
+  & > .arco-table-container {
+    border-radius: var(--border-radius-large);
+  }
+
+  .arco-table-th {
+    background-color: var(--color-fill-2);
+    font-weight: var(--font-semibold);
+    text-align: center;
+
+    // .arco-table-cell 是 flex 容器，text-align 对内容不生效，
+    // 需同时用 justify-content 让所有列头（含未设置 align 的列）居中
+    .arco-table-cell {
+      justify-content: center;
+    }
+  }
+
+  .arco-table-td {
+    padding: var(--spacing-sm) var(--spacing-md);
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  .arco-table-tr:hover {
+    background-color: var(--color-fill-1);
+  }
+}
+
+// 列表项样式
+.list-item {
+  padding: 16px;
+  background-color: var(--color-bg-2);
+  border-radius: var(--border-radius-large);
+  margin-bottom: 12px;
+  transition: all 0.3s ease;
+  
+  &:hover {
+    background-color: var(--color-fill-1);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+}
+
+// 分割线
+.split-line {
+  border-color: var(--color-border-2);
+}
+
+// 图表工具提示
+.echarts-tooltip-diy {
+  background: linear-gradient(
+    304.17deg,
+    rgba(253, 254, 255, 0.6) -6.04%,
+    rgba(244, 247, 252, 0.6) 85.2%
+  ) !important;
+  border: none !important;
+  backdrop-filter: blur(10px) !important;
+  border-radius: var(--border-radius-large) !important;
+  
+  .content-panel {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 9px;
+    background: rgba(255, 255, 255, 0.8);
+    width: 164px;
+    height: 32px;
+    line-height: 32px;
+    box-shadow: 6px 0px 20px rgba(34, 87, 188, 0.1);
+    border-radius: var(--border-radius-medium);
+    margin-bottom: 4px;
+  }
+  
+  .tooltip-title {
+    margin: 0 0 10px 0;
+  }
+  
+  p {
+    margin: 0;
+  }
+  
+  .tooltip-title,
+  .tooltip-value {
+    font-size: 13px;
+    line-height: 15px;
+    display: flex;
+    align-items: center;
+    text-align: right;
+    color: var(--color-text-1);
+    font-weight: bold;
+  }
+  
+  .tooltip-item-icon {
+    display: inline-block;
+    margin-right: 8px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+}
+
+// 表格单元格
+.arco-table-cell {
+  .circle {
+    display: inline-block;
+    margin-right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: rgb(var(--primary-6));
+
+    &.pass {
+      background-color: rgb(var(--success-6));
+    }
+  }
+}
+
+// 树形组件样式
+.arco-tree {
+  .arco-tree-node {
+    padding: 2px 0;
+
+    .arco-tree-node-title {
+      padding: 4px 8px;
+      border-radius: var(--radius-md);
+      transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .arco-tree-node-title:hover {
+      background-color: var(--color-fill-2);
+    }
+  }
+
+  .arco-tree-node-selected {
+    > .arco-tree-node-title {
+      background-color: var(--color-primary-light-1);
+      color: var(--color-primary);
+    }
+  }
+}
+
+// Tab 标签页样式 - 分段控制器风格
+.arco-tabs {
+  .arco-tabs-nav {
+    margin-bottom: 0;
+    border-bottom: none;
+  }
+
+  // 分段控制器风格下不显示活动下划线指示条
+  .arco-tabs-nav-ink {
+    display: none;
+  }
+
+  .arco-tabs-nav-tab-list {
+    gap: 0;
+    background-color: var(--color-fill-2);
+    border-radius: var(--radius-lg);
+    padding: 3px;
+    display: inline-flex;
+  }
+
+  .arco-tabs-tab {
+    padding: 6px 20px !important;
+    font-size: var(--text-base);
+    color: var(--color-text-2);
+    background: transparent;
+    border: none;
+    border-radius: var(--radius-md);
+    transition: all var(--transition-fast);
+    margin: 0;
+
+    &:hover {
+      color: var(--color-text-1);
+      background: transparent;
+    }
+  }
+
+  .arco-tabs-tab-active {
+    color: var(--color-text-1);
+    background: var(--color-bg-2);
+    border-radius: var(--radius-md);
+    font-weight: var(--font-medium);
+    box-shadow: var(--shadow-sm);
+
+    &:hover {
+      color: var(--color-text-1);
+      background: var(--color-bg-2);
+    }
+  }
+
+  .arco-tabs-content {
+    padding-top: var(--spacing-md);
+  }
+}
+
+// ==========================================
+// 权限禁用样式（v-permission 指令使用）
+// ==========================================
+.permission-disabled {
+  opacity: 0.5;
+  cursor: not-allowed !important;
+  pointer-events: none;
+}
+
+// ==========================================
+// Jeepay 风格页面样式
+// ==========================================
+
+// 搜索区域 wrapper
+.table-page-search-wrapper {
+  border-radius: 10px 10px 0 0;
+  padding: 30px 30px 0;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--color-border-2);
+  background: var(--color-fill-1);
+
+  .ant-form-inline {
+    .ant-form-item {
+      display: flex;
+      margin-right: 0;
+
+      .ant-form-item-control-wrapper {
+        flex: 1 1;
+        display: inline-block;
+        vertical-align: middle;
+      }
+
+      > .ant-form-item-label {
+        line-height: 32px;
+        padding-right: 8px;
+        width: auto;
+      }
+      .ant-form-item-control {
+        height: 32px;
+        line-height: 32px;
+      }
+    }
+  }
+}
+
+// 搜索框 flex 布局
+.table-head-ground {
+  display: flex;
+  justify-content: start;
+  flex-wrap: wrap;
+
+  .table-layer {
+    display: flex;
+    flex-wrap: wrap;
+    flex-grow: 1;
+    flex-shrink: 1;
+  }
+}
+
+.table-head-layout {
+  min-width: 220px;
+  max-width: 240px;
+  flex-grow: 1;
+  flex-shrink: 1;
+  margin-bottom: 30px !important;
+  margin-right: 16px !important;
+}
+
+.table-page-search-submitButtons {
+  display: block;
+  margin-bottom: 24px;
+  white-space: nowrap;
+}
+
+// 表格卡片样式
+.table-card-wrapper {
+  background: var(--color-bg-2);
+  border-radius: 0 0 10px 10px;
+  padding: 20px 30px;
+}
+
+// 表格单元格内边距
+.arco-table {
+  .arco-table-th {
+    padding: 8px 8px !important;
+  }
+  .arco-table-td {
+    padding: 8px 8px !important;
+  }
+}
+
+// 抽屉按钮居中
+.drawer-btn-center {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  border-top: 1px solid var(--color-border-2);
+  padding: 10px 16px;
+  background: var(--color-bg-2);
+  text-align: center;
+  z-index: 2;
+
+  button {
+    margin: 0 4px;
+    padding: 3px 20px;
+  }
+}
+
+// 订单号列表样式
+.order-list {
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+
+  p {
+    white-space: nowrap;
+    margin: 3px 0;
+
+    span {
+      display: inline-block;
+      font-weight: 800;
+      height: 16px;
+      line-height: 16px;
+      width: 35px;
+      border-radius: 3px;
+      text-align: center;
+      margin-right: 4px;
+      font-size: 11px;
+    }
+  }
+}
+
+// 滚动条样式
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-fill-4);
+}
+::-webkit-scrollbar-track {
+  background: var(--color-fill-1);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-fill-5);
+}
+::-webkit-scrollbar-thumb:active {
+  background: var(--color-fill-6);
+}
+
+// 文字省略
+.els {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 金额样式
+.amount-text {
+  font-weight: 600;
+  color: var(--color-text-1);
+}
+
+// 页面卡片容器
+.page-card {
+  background: var(--color-bg-2);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+// ==========================================
+// 覆盖 Arco Design 组件样式（对齐 jeepay 风格）
+// ==========================================
+
+// 表格搜索区+表格外层卡片
+.arco-card {
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+// 表格卡片内边距由 table-card-wrapper 控制（仅该布局下取消内边距）
+.table-card-wrapper .arco-card-body {
+  padding: 0;
+}
+
+// 表格分页居左
+.arco-table-pagination {
+  margin: 20px 0 0;
+}
+
+// 表格横向滚动自适应
+.arco-table-body {
+  overflow-x: auto !important;
+}
+
+// 隐藏面包屑底下的标题（ant-page-header 遗留）
+.arco-page-header-heading {
+  display: none;
+}
+
+// ==========================================
+// 暗色主题细节适配
+// ==========================================
+body[arco-theme='dark'] {
+  // 卡片阴影在深色背景下需加强，否则层次丢失
+  .general-card,
+  .content-card,
+  .toolbar-wrapper {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+
+    &:hover {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    }
+  }
+
+  // 图表 tooltip 深色化
+  .echarts-tooltip-diy {
+    background: rgba(35, 35, 36, 0.92) !important;
+
+    .content-panel {
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: none;
+    }
+  }
+
+  // 表格悬停底色
+  .arco-table .arco-table-tr:hover .arco-table-td {
+    background-color: var(--color-fill-2);
+  }
+}
+
+// ==========================================
+// 窄屏响应式适配
+// ==========================================
+@media (max-width: @screen-lg) {
+  // 抽屉与弹窗固定宽度在窄屏会溢出，改为不超出视口
+  .arco-drawer {
+    max-width: 100vw;
+  }
+
+  .arco-modal {
+    max-width: calc(100vw - 24px);
+  }
+
+  // 筛选栏纵向铺满，控件不再保留固定宽度
+  .filter-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+
+    > * {
+      width: 100% !important;
+    }
+  }
+
+  .general-card > .arco-card-header,
+  .general-card > .arco-card-body {
+    padding: 16px;
+  }
+
+  // 服务卡片墙在窄屏收紧最小列宽，尽量多列
+  .service-cards .card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+
+  // 选中操作条换行，避免按钮被挤出
+  .batch-bar .arco-space {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+}
+
+@media (max-width: @screen-md) {
+  // 平板：卡片墙单列，指标卡纵向堆叠
+  .service-cards .card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  // 表格横向滚动提示：容器可滑动，单元格不再挤压
+  .arco-table {
+    .arco-table-th,
+    .arco-table-td {
+      padding: 6px 6px !important;
+    }
+  }
+
+  // 对比 Diff 表与日志区在窄屏可横向滚动
+  .diff-table,
+  .log-container {
+    overflow-x: auto;
+  }
+
+  // 日志工具条换行，避免搜索/开关被截断
+  .log-toolbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+}
+
+@media (max-width: @screen-sm) {
+  .arco-modal {
+    margin: 12px auto;
+  }
+
+  .general-card > .arco-card-header,
+  .general-card > .arco-card-body {
+    padding: 12px;
+  }
+
+  // 手机：抽屉全屏化，底部按钮区可换行
+  .arco-drawer {
+    width: 100vw !important;
+    max-width: 100vw;
+  }
+
+  .arco-drawer-footer {
+    flex-wrap: wrap;
+    row-gap: 8px;
+
+    .arco-space {
+      flex-wrap: wrap;
+      width: 100%;
+    }
+  }
+
+  // 卡片指标与标签在极窄屏仍可用
+  .service-cards {
+    .card-metrics {
+      flex-wrap: wrap;
+    }
+
+    .card-foot {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+  }
+
+  // 命令面板占满屏宽
+  .command-palette,
+  .arco-modal.command-palette-modal {
+    width: calc(100vw - 24px) !important;
+  }
+}

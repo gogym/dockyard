@@ -1,0 +1,16 @@
+{
+  "appName": "DockYard",
+  "appDescription": "DockYard DevOps 部署管理平台",
+  "theme": "light",
+  "colorWeak": false,
+  "navbar": true,
+  "menu": true,
+  "topMenu": false,
+  "hideMenu": false,
+  "menuCollapse": false,
+  "themeColor": "#165DFF",
+  "menuWidth": 220,
+  "globalSettings": false,
+  "device": "desktop",
+  "tabBar": true
+}

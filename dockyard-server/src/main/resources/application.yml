@@ -1,0 +1,68 @@
+# ================================================================================================================
+# DockYard server base configuration
+# ================================================================================================================
+server:
+  port: 6703
+  tomcat:
+    uri-encoding: UTF-8
+
+spring:
+  profiles:
+    active: @env@
+  application:
+    name: dockyard-server
+
+  http:
+    encoding:
+      force: true
+      charset: UTF-8
+      enabled: true
+
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+    session:
+      cookie:
+        name: dockyard-server
+
+  datasource:
+    driverClassName: com.mysql.cj.jdbc.Driver
+    type: com.zaxxer.hikari.HikariDataSource
+    hikari:
+      connection-timeout: 30000
+      minimum-idle: 5
+      maximum-pool-size: 15
+      auto-commit: true
+      idle-timeout: 600000
+      pool-name: DockyardHikariCP
+      max-lifetime: 28740000
+      connection-test-query: SELECT 1
+
+logging:
+  config: classpath:xml/log4j2.xml
+
+management:
+  health:
+    db:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+    jmx:
+      exclusion: "*"
+  endpoint:
+    health:
+      # /actuator/health stays on the anonymous path list for probes; the details would leak
+      # disk paths, datasource and component internals - status only, use an internal port for detail
+      show-details: never
+      show-components: never
+
+# API docs default to off: /v3/api-docs and /swagger-ui are anonymous, exposing every endpoint
+# and parameter structure to anyone reaching the port. Enable via the dev profile for debugging.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

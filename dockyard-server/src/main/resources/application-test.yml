@@ -1,0 +1,25 @@
+# ================================================================================================================
+# Test profile: same insecure-defaults gate applies as in dev
+# ================================================================================================================
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: ${DOCKYARD_DATASOURCE_URL:jdbc:mysql://localhost:3306/dockyard_test?useUnicode=true&useSSL=false&allowMultiQueries=true&useAffectedRows=true&serverTimezone=Asia/Shanghai}
+    username: ${DOCKYARD_DATASOURCE_USERNAME:root}
+    password: ${DOCKYARD_DATASOURCE_PASSWORD:dockyard-dev}
+
+dockyard:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-insecure-default-secret-32bytes}
+  jenkins:
+    login-username: ${DOCKYARD_JENKINS_LOGIN_USERNAME:admin}
+    login-password: ${DOCKYARD_JENKINS_LOGIN_PASSWORD:dockyard-local}
+    captcha-disabled: ${DOCKYARD_JENKINS_CAPTCHA_DISABLED:false}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

@@ -1,0 +1,33 @@
+# ================================================================================================================
+# Development profile
+# The local fallbacks below are rejected by the startup self-check (InsecureDefaultsChecker).
+# For a one-off local run either pass -Ddockyard.jenkins.insecure-defaults-allowed=true
+# or inject real values via the environment variables.
+# ================================================================================================================
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    url: ${DOCKYARD_DATASOURCE_URL:jdbc:mysql://120.196.88.157:3306/gim_jenkins?useUnicode=true&useSSL=false&allowMultiQueries=true&useAffectedRows=true&serverTimezone=Asia/Shanghai}
+    # Local development defaults only; never reuse in production
+    username: ${DOCKYARD_DATASOURCE_USERNAME:root}
+    password: ${DOCKYARD_DATASOURCE_PASSWORD:mysql_123456}
+
+dockyard:
+  jwt:
+    # Local-only insecure default; the startup self-check rejects it - override with JWT_SECRET
+    secret: ${JWT_SECRET:64093f682ae64128b5abf77d84f0e796a8753e54a1dc487da5ad95878d5b7bc6}
+  jenkins:
+    # Local-only fallback super admin (admin / dockyard-local), also rejected by the self-check
+    login-username: ${DOCKYARD_JENKINS_LOGIN_USERNAME:admin}
+    login-password: ${DOCKYARD_JENKINS_LOGIN_PASSWORD:dockyard@2026local}
+    # E2E smoke usage: true skips the slider captcha at login (local development only, never in prod)
+    captcha-disabled: ${DOCKYARD_JENKINS_CAPTCHA_DISABLED:false}
+
+# Local development: API docs on (the baseline config keeps them off because /v3/api-docs is anonymous)
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
