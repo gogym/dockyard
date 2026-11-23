@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- 码坞 DockYard：D 即 Dock（坞），负空间为坞池，坞内停泊一个集装箱（服务）；整体前倾 8° 带航行动感 -->
+  <g transform="translate(1.4 0) skewX(-8)">
+    <path fill="#165DFF" fill-rule="evenodd"
+      d="M10 6h14c9.941 0 18 8.059 18 18s-8.059 18-18 18H10V6Zm6 6v24h8c6.627 0 12-5.373 12-12s-5.373-12-12-12h-8Z"/>
+    <rect x="21.5" y="19.5" width="9" height="9" rx="2" fill="#14C9C9"/>
+  </g>
+</svg>

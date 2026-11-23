@@ -1,11 +1,19 @@
-# DockYard
+<div align="center">
+  <img src="img/logo.svg" width="96" alt="DockYard logo">
+</div>
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Java](https://img.shields.io/badge/Java-17-orange.svg)](dockyard-server/pom.xml)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.x-brightgreen.svg)](dockyard-server/pom.xml)
-[![Vue](https://img.shields.io/badge/Vue-3.x-42b883.svg)](dockyard-web/package.json)
+<h1 align="center">DockYard</h1>
 
-**English** | [简体中文](README.zh-CN.md)
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache 2.0"></a>
+  <a href="dockyard-server/pom.xml"><img src="https://img.shields.io/badge/Java-17-orange.svg" alt="Java 17"></a>
+  <a href="dockyard-server/pom.xml"><img src="https://img.shields.io/badge/Spring%20Boot-3.5.x-brightgreen.svg" alt="Spring Boot 3.5.x"></a>
+  <a href="dockyard-web/package.json"><img src="https://img.shields.io/badge/Vue-3.x-42b883.svg" alt="Vue 3.x"></a>
+</p>
+
+<p align="center">
+  <b>English</b> | <a href="README.zh-CN.md">简体中文</a>
+</p>
 
 DockYard (码坞) is a lightweight, self-hosted deployment platform. It turns one
 machine — Linux or Windows, with or without Docker — plus optional remote
@@ -15,6 +23,48 @@ deploy, with live streaming logs in the browser.
 
 Built for teams that find full-featured CI/CD systems heavy to operate but
 outgrow shell scripts and manual releases.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="img/screenshot-dashboard.png" width="100%" alt="Dashboard"/><br/>
+      <sub><b>Dashboard</b>: task stats, watched services and 7-day trends</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="img/screenshot-pipeline.png" width="100%" alt="Visual pipeline orchestration"/><br/>
+      <sub><b>Visual pipeline orchestration</b>: checkout, build, image, deploy and health check in one flow</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="img/screenshot-deploy-log.png" width="100%" alt="Live deploy log"/><br/>
+      <sub><b>Live deploy log</b>: step timeline plus SSE live log stream</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="img/screenshot-services.png" width="100%" alt="Service management"/><br/>
+      <sub><b>Service management</b>: service cards with success rate and deploy counts</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="img/screenshot-servers.png" width="100%" alt="Server management"/><br/>
+      <sub><b>Server management</b>: platform host and remote SSH servers in one place</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="img/screenshot-toolchains.png" width="100%" alt="Build toolchains"/><br/>
+      <sub><b>Build toolchains</b>: JDK / Maven registration with auto-probing</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="img/screenshot-roles.png" width="100%" alt="Roles and permissions"/><br/>
+      <sub><b>Roles &amp; permissions</b>: built-in roles with fine-grained permission points</sub>
+    </td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 ## Features
 
@@ -37,6 +87,35 @@ outgrow shell scripts and manual releases.
   bounded thread pool — a stuck downstream never fails a deploy.
 - **Admin console**: environments, services, roles and permission points,
   audit records, slider captcha, API tokens (`dy_` prefix).
+
+## DockYard vs Jenkins
+
+Same container-delivery goal, two paths: **scripts & plugin assembly** vs a
+**built-in closed loop**.
+
+| Path | Steps |
+|---|---|
+| Jenkins | Write Jenkinsfile → pick & install plugins → debug Groovy scripts → maintain plugin upgrades |
+| DockYard | Define service → orchestrate steps → approve & release |
+
+| Dimension | Jenkins | DockYard |
+|---|---|---|
+| **Learning curve** | Groovy and Jenkinsfile syntax come first; writing and debugging pipelines is costly | Visual step orchestration plus form-based config: zero scripts, shipping on day one |
+| **Capability assembly** | Thousands of plugins to choose and install; compatibility and upgrades are on you | Delivery capabilities built in as a closed loop: zero plugins, zero upgrade burden |
+| **Pipeline definition** | Pipeline as Code is flexible but hard to read and maintain | Step templates and orchestration groups, WYSIWYG with reproducible snapshot runs |
+| **Release approval** | Approval flows depend on third-party plugins or external systems | Built-in approval gates: risky releases approved first, batch approval supported |
+| **Log observability** | Console logs only; container logs and resource monitoring must be self-built | SSE live task logs, container log following and resource monitoring in one place |
+| **Rollback & recovery** | Rollback scripts hand-written; resume-from-failure implemented yourself | One-click rollback from the version timeline; automatic resume from failed steps |
+| **Multi-environment** | Folders and parameters by convention, prone to environment drift | Managed environments, standardized variable injection, one-click promotion |
+| **Credential security** | Credentials plugin storage; usage authorization relies on extra conventions | Encrypted vault with service-scoped references — no plaintext at rest |
+| **Delivery metrics** | Efficiency stats depend on external plugins or self-built reports | Built-in DORA reports make delivery improvements evidence-based |
+| **Interface experience** | Classic UI shows its age; Chinese and dark mode need extra plugins | Modern bilingual UI with dark mode, command palette and shortcuts |
+
+> Note: the comparison reflects typical self-hosted Jenkins practice (scripted
+> pipelines + plugin assembly). DockYard does not aim to cover general-purpose
+> CI — complex compile-and-test matrices remain Jenkins’ specialty. DockYard
+> focuses on the last mile of container delivery, making the most frequent
+> release actions simple, convenient, controllable and measurable.
 
 ## Architecture
 

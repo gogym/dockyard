@@ -1,11 +1,19 @@
-# DockYard
+<div align="center">
+  <img src="img/logo.svg" width="96" alt="DockYard logo">
+</div>
 
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Java](https://img.shields.io/badge/Java-17-orange.svg)](dockyard-server/pom.xml)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.x-brightgreen.svg)](dockyard-server/pom.xml)
-[![Vue](https://img.shields.io/badge/Vue-3.x-42b883.svg)](dockyard-web/package.json)
+<h1 align="center">DockYard</h1>
 
-[English](README.md) | **简体中文**
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" alt="License: Apache 2.0"></a>
+  <a href="dockyard-server/pom.xml"><img src="https://img.shields.io/badge/Java-17-orange.svg" alt="Java 17"></a>
+  <a href="dockyard-server/pom.xml"><img src="https://img.shields.io/badge/Spring%20Boot-3.5.x-brightgreen.svg" alt="Spring Boot 3.5.x"></a>
+  <a href="dockyard-web/package.json"><img src="https://img.shields.io/badge/Vue-3.x-42b883.svg" alt="Vue 3.x"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> | <b>简体中文</b>
+</p>
 
 DockYard（码坞）是一个轻量级的自托管部署平台。它把一台机器——Linux 或
 Windows、有无 Docker 皆可——加上可选的远程目标机，变成一条完整的 CI/CD
@@ -14,6 +22,48 @@ Windows、有无 Docker 皆可——加上可选的远程目标机，变成一�
 
 适合那些觉得全功能 CI/CD 系统运维成本过高、但又已经超出手写脚本和人工发布
 能力的团队。
+
+## 界面预览
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="img/screenshot-dashboard.png" width="100%" alt="部署总览"/><br/>
+      <sub><b>部署总览</b>：任务指标、关注服务与 7 天趋势</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="img/screenshot-pipeline.png" width="100%" alt="可视化流水线编排"/><br/>
+      <sub><b>可视化流水线编排</b>：拉取、构建、镜像、部署、健康检查按序编排</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="img/screenshot-deploy-log.png" width="100%" alt="实时部署日志"/><br/>
+      <sub><b>实时部署日志</b>：步骤进度时间轴 + SSE 实时日志流</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="img/screenshot-services.png" width="100%" alt="服务管理"/><br/>
+      <sub><b>服务管理</b>：服务卡片总览、成功率与部署次数</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="img/screenshot-servers.png" width="100%" alt="服务器管理"/><br/>
+      <sub><b>服务器管理</b>：平台本机 + 远程 SSH 服务器统一纳管</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="img/screenshot-toolchains.png" width="100%" alt="构建环境"/><br/>
+      <sub><b>构建环境</b>：JDK / Maven 等工具链注册与自动探测</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="img/screenshot-roles.png" width="100%" alt="角色权限"/><br/>
+      <sub><b>角色权限</b>：内置角色与权限点细粒度控制</sub>
+    </td>
+    <td width="50%"></td>
+  </tr>
+</table>
 
 ## 功能特性
 
@@ -32,6 +82,30 @@ Windows、有无 Docker 皆可——加上可选的远程目标机，变成一�
 - **通知**：可插拔 IM 渠道，专用有界线程池异步投递——下游卡死不会反向拖垮部署。
 - **管理控制台**：环境、服务、角色与权限点、审计记录、滑块验证码、API Token
   （`dy_` 前缀）。
+
+## 与 Jenkins 对比
+
+同样的容器交付目标，两条路径：**脚本与插件拼装** vs **内置闭环**。
+
+| 路径 | 步骤 |
+|---|---|
+| Jenkins | 编写 Jenkinsfile → 选型安装插件 → 调试 Groovy 脚本 → 维护插件升级 |
+| DockYard | 定义服务 → 编排步骤 → 审批发布 |
+
+| 对比维度 | Jenkins | DockYard |
+|---|---|---|
+| **上手门槛** | 需先掌握 Groovy 与 Jenkinsfile 语法，流水线编写与调试成本高 | 可视化步骤编排 + 表单化配置，零脚本上手，当天即可发布 |
+| **能力拼装** | 上千插件自行选型安装，版本兼容与升级维护自担 | 交付能力内置闭环，零插件安装，无升级兼容负担 |
+| **流水线定义** | Pipeline as Code 灵活但阅读与维护门槛高 | 步骤模板 + 编排组所见即所得，快照执行可复现 |
+| **发布审批** | 审批流依赖第三方插件或外部系统集成 | 内置审批门禁，高危发布先审后发、批量审批 |
+| **日志可观测** | 以控制台日志为主，容器日志与资源监控需自建 | SSE 实时任务日志 + 容器日志追踪 + 资源监控三位一体 |
+| **回滚恢复** | 回滚脚本自行编写，断点续跑自行实现 | 版本时间线一键回滚，失败断点自动续跑 |
+| **多环境管理** | 文件夹与参数自行约定，易产生环境漂移 | 环境统一纳管、变量规范注入、一键跨环境提升 |
+| **凭据安全** | Credentials 插件存储，使用授权依赖额外约定 | 加密凭据库 + 服务级授权引用，明文零落地 |
+| **效能度量** | 效能统计依赖外部插件或自建报表 | 内建 DORA 报表，交付改进有据可依 |
+| **界面体验** | 经典界面年代感强，中文与暗色依赖插件补齐 | 现代双语界面，暗色模式、命令面板与快捷键齐备 |
+
+> 注：对比基于典型自建 Jenkins 实践（脚本流水线 + 插件拼装）。DockYard 并不追求覆盖通用 CI 场景：复杂编译测试矩阵仍是 Jenkins 的专业领域；DockYard 聚焦容器交付“最后一公里”，把最高频的发布动作做得简单、便捷、可控、可度量。
 
 ## 架构
 
