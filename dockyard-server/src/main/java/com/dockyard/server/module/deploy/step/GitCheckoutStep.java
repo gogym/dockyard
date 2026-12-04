@@ -180,6 +180,10 @@ public class GitCheckoutStep extends AbstractStepExecutor {
      * empty directory" whenever the workspace is left non-empty but not a valid git repo (interrupted prior clone,
      * build artifacts dropped in the root, or a {@code .git} file instead of a directory). The idempotent sequence
      * tolerates all three states—empty dir, existing repo, non-empty non-repo—while still downloading incrementally
+     * <p>
+     * The trailing {@code git log -1 --oneline} is the only visible output of an otherwise fully-quiet step
+     * (init/fetch/checkout all run with {@code -q}): it prints the commit the workspace actually landed on, so a
+     * deploy log can prove which revision was pulled instead of leaving "did it fetch the latest?" undeterminable
      */
     static String checkoutCommand(String workspace, String branch, String repoUrl) {
         return checkoutCommand(workspace, branch, repoUrl, null);
@@ -198,7 +202,8 @@ public class GitCheckoutStep extends AbstractStepExecutor {
                     + " && git init -q"
                     + " && (git remote add origin " + winUrl + " || git remote set-url origin " + winUrl + ")"
                     + " && git" + options + " fetch -q origin " + branch
-                    + " && git checkout -q -f -B " + branch + " FETCH_HEAD";
+                    + " && git checkout -q -f -B " + branch + " FETCH_HEAD"
+                    + " && git log -1 --oneline";
         }
         // After token embedding the URL may contain shell metacharacters (& %) and the workspace path may contain spaces; both must be quoted before concatenation
         String wsArg = LocalShell.posixQuote(ws);
@@ -208,6 +213,7 @@ public class GitCheckoutStep extends AbstractStepExecutor {
                 + " && git init -q"
                 + " && (git remote add origin " + urlArg + " || git remote set-url origin " + urlArg + ")"
                 + " && git" + options + " fetch -q origin " + branch
-                + " && git checkout -q -f -B " + branch + " FETCH_HEAD";
+                + " && git checkout -q -f -B " + branch + " FETCH_HEAD"
+                + " && git log -1 --oneline";
     }
 }

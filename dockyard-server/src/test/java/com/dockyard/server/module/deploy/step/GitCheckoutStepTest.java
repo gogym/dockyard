@@ -98,6 +98,8 @@ class GitCheckoutStepTest {
         assertTrue(command.contains("|| git remote set-url origin"), command);
         assertTrue(command.contains("fetch -q origin main"), command);
         assertTrue(command.contains("git checkout -q -f -B main FETCH_HEAD"), command);
+        // The trailing log line is the step's only visible output, proving which commit landed
+        assertTrue(command.contains("git checkout -q -f -B main FETCH_HEAD && git log -1 --oneline"), command);
         // No plain clone into the directory (the source of the "not an empty directory" failure)
         assertFalse(command.contains("git clone"), command);
     }
@@ -142,7 +144,8 @@ class GitCheckoutStepTest {
                         + " && git init -q"
                         + " && (git remote add origin '" + REPO_URL + "' || git remote set-url origin '" + REPO_URL + "')"
                         + " && git -c 'http.lowSpeedLimit=1000' -c 'http.lowSpeedTime=30' fetch -q origin main"
-                        + " && git checkout -q -f -B main FETCH_HEAD",
+                        + " && git checkout -q -f -B main FETCH_HEAD"
+                        + " && git log -1 --oneline",
                 command);
     }
 
@@ -153,7 +156,8 @@ class GitCheckoutStepTest {
                         + " && git init -q"
                         + " && (git remote add origin \"" + REPO_URL + "\" || git remote set-url origin \"" + REPO_URL + "\")"
                         + " && git -c \"http.lowSpeedLimit=1000\" -c \"http.lowSpeedTime=30\" fetch -q origin main"
-                        + " && git checkout -q -f -B main FETCH_HEAD",
+                        + " && git checkout -q -f -B main FETCH_HEAD"
+                        + " && git log -1 --oneline",
                 command);
     }
 

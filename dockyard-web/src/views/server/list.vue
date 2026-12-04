@@ -47,7 +47,7 @@
           data-tour="server-alert"
           @click="alertVisible = true"
         >
-          <template #icon><icon-bell /></template>
+          <template #icon><icon-notification /></template>
           {{ t('serverList.alertEntry') }}
         </a-button>
         <TableColumnSetting
@@ -399,7 +399,8 @@
           :help="t('serverList.proxyHint')"
           :rules="[
             {
-              match: /^(?:|https?:\/\/(?:[^:@/?\s]+(?::[^@/?\s]*)?@)?[a-zA-Z0-9._-]+(:\d{1,5})?\/?)$/,
+              // 规则单一来源于 ./proxy-rule.ts，与后端 CommandValidator.PROXY_URL_REGEX 对齐
+              match: PROXY_URL_PATTERN,
               message: t('serverList.proxyHint'),
             },
           ]"
@@ -814,6 +815,7 @@
   import useTableColumns, { type ColumnMeta } from '@/hooks/table-columns';
   import useTableDensity from '@/hooks/table-density';
   import AlertModal from './alert-modal.vue';
+  import { PROXY_URL_PATTERN } from './proxy-rule';
 
   const { t } = useI18n();
   const { has } = usePermission();

@@ -50,7 +50,7 @@
           :disabled="!serviceId"
           @click="openCompare"
         >
-          <template #icon><icon-diff /></template>
+          <template #icon><icon-swap /></template>
           {{ t('repo.compare') }}
         </a-button>
       </div>

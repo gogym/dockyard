@@ -35,8 +35,9 @@ export default {
     'Built-in record: selectable as build machine with build-only/both; when used as a deploy target, deploy steps run directly on the platform host (image transfer and deploy files supported)',
   'serverList.proxy': 'Outbound Proxy',
   'serverList.proxyPlaceholder': 'http://192.168.1.10:7890',
+  // '@' is linked-message syntax in vue-i18n; a literal '@' must be written as {'@'} (see src/locale/message-syntax.spec.ts)
   'serverList.proxyHint':
-    'HTTP proxy this machine uses to pull source code (http://host:port; authenticated proxies such as http://user:pass@host:port are also supported). Leave empty for a direct connection. The address must be reachable from that machine — 127.0.0.1 on a remote build machine means the build machine itself, not the platform host. The Platform Host proxy also applies to in-app repository browsing (branches, commits, diffs) and notification webhooks',
+    'HTTP proxy this machine uses to pull source code (http://host:port; authenticated proxies such as http://user:pass{\'@\'}host:port are also supported). Leave empty for a direct connection. The address must be reachable from that machine — 127.0.0.1 on a remote build machine means the build machine itself, not the platform host. The Platform Host proxy also applies to in-app repository browsing (branches, commits, diffs) and notification webhooks',
   'serverList.serverType': 'Server Type',
   'serverList.remoteType': 'Remote Server',
   'serverList.localType': 'Platform Host',

@@ -20,7 +20,7 @@ export default (mode: string) =>
         // Proxy /api to the backend to avoid CORS in development
         proxy: {
           '/api': {
-            target: 'http://localhost:6703',
+            target: 'http://120.196.88.157:6703',
             changeOrigin: true,
           },
         },

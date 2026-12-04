@@ -83,5 +83,7 @@ describe('locale 文案的 vue-i18n 消息语法', () => {
     expect(t('serviceList.scriptCommandsHint')).toContain(
       '[{"command":"systemctl restart nginx"}]'
     );
+    // 代理示例地址：{'@'} 要还原成字面 @，既不能丢也不能留下多余的转义反斜杠
+    expect(t('serverList.proxyHint')).toContain('http://user:pass@host:port');
   });
 });
