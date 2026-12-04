@@ -28,6 +28,23 @@ public final class CommandValidator {
     /** Health check URLs: http/https prefix, URL-safe characters only */
     private static final Pattern SAFE_URL = Pattern.compile("^https?://[a-zA-Z0-9.:/_\\-]+$");
 
+    /**
+     * Outbound proxy address, credentials optional ({@code http://user:pass@host:3128}).
+     * <p>
+     * Exposed as a constant because the save-time {@code @Pattern} on {@code gitProxy} and the runtime check
+     * done before the value is interpolated into a git command have to be the same rule: when the two drift,
+     * a proxy the UI happily accepts breaks the build with an error the user cannot fix from the page.
+     * <p>
+     * The character set is a closed allow-list rather than "everything except {@code @}", because the value
+     * lands inside a quoted shell argument: quotes, whitespace and {@code ; | & $ ` ( ) < > \\ ! *}
+     * are refused, and so is {@code %} (cmd expands {@code %VAR%} even inside double quotes).
+     * A proxy whose password uses those characters must be re-issued without them.
+     */
+    public static final String PROXY_URL_REGEX =
+            "^(?:|https?://(?:[A-Za-z0-9._~+=:-]+@)?[A-Za-z0-9._\\-]+(?::\\d{1,5})?/?)$";
+
+    private static final Pattern SAFE_PROXY_URL = Pattern.compile(PROXY_URL_REGEX);
+
     private CommandValidator() {
     }
 
@@ -74,6 +91,21 @@ public final class CommandValidator {
         }
         if (!SAFE_URL.matcher(url).matches()) {
             throw new IllegalArgumentException(fieldName + " is invalid: " + url);
+        }
+    }
+
+    /**
+     * Validates an outbound proxy address (may carry credentials; see {@link #PROXY_URL_REGEX}). The
+     * rejected value is reported masked - the point of this field is a password, so echoing it raw into a
+     * failure message would put it in the task log and the application log.
+     */
+    public static void validateProxyUrl(String proxy, String fieldName) {
+        if (proxy == null || proxy.isBlank()) {
+            return;
+        }
+        if (!SAFE_PROXY_URL.matcher(proxy).matches()) {
+            throw new IllegalArgumentException(fieldName + " is invalid (expected http://[user:pass@]host:port, "
+                    + "without spaces, quotes or shell metacharacters): " + CommandLogMask.mask(proxy));
         }
     }
 

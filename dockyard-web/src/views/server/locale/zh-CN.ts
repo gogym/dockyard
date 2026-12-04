@@ -29,9 +29,13 @@ export default {
   'serverList.roleHint':
     '仅构建/两者的服务器可作为服务的构建机，在部署时执行拉代码、构建、推送等步骤；平台本机内置记录同样可选为构建机',
   'serverList.localEditHint':
-    '系统内置记录：部署平台所在宿主机，不经 SSH 访问。SSH 连接信息保持内置值，仅名称/用途/环境归属/备注/状态可编辑',
+    '系统内置记录：部署平台所在宿主机，不经 SSH 访问。SSH 连接信息保持内置值，仅名称/用途/环境归属/出网代理/备注/状态可编辑',
   'serverList.localRoleHint':
     '系统内置记录：仅构建/两者时可作为服务的构建机；本机作为部署目标时，部署步骤在平台宿主机直接执行（镜像直传、部署文件等均支持）',
+  'serverList.proxy': '出网代理',
+  'serverList.proxyPlaceholder': 'http://192.168.1.10:7890',
+  'serverList.proxyHint':
+    '该机拉取源码时使用的 HTTP 代理（形如 http://host:port，也支持带账号密码的 http://user:pass@host:port），留空表示直连。地址必须是这台机器自己能访问到的：远程构建机上的 127.0.0.1 指的是构建机本身，不是平台所在机器。平台主机的代理还会同时用于平台内的仓库浏览（分支/提交/对比）与通知渠道的出站请求',
   'serverList.serverType': '服务器类型',
   'serverList.remoteType': '远程服务器',
   'serverList.localType': '平台本机',

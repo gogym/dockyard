@@ -115,10 +115,13 @@ public class DeployServerManager {
                 server.setName(name);
                 server.setRole(normalizeRole(req.getRole()));
                 server.setEnvId(validatedEnvId(req.getEnvId()));
+                server.setGitProxy(normalizeProxy(req.getGitProxy()));
                 server.setRemark(req.getRemark());
                 server.setStatus(req.getStatus());
                 deployServerRepository.updateById(server);
-                log.info("Updated the built-in platform-host record (name/role/remark/status)");
+                log.info("Updated the built-in platform-host record (name/role/proxy/remark/status)");
+                // The proxy is resolved lazily per in-process connection (repo browsing, notifications)
+                // by PlatformProxyResolver, so there is no JVM-global state to refresh here
                 return convertToResp(server);
             }
             // Name uniqueness (excluding itself)
@@ -146,6 +149,7 @@ public class DeployServerManager {
         server.setAuthType(req.getAuthType());
         server.setRole(normalizeRole(req.getRole()));
         server.setEnvId(validatedEnvId(req.getEnvId()));
+        server.setGitProxy(normalizeProxy(req.getGitProxy()));
         server.setRemark(req.getRemark());
         server.setStatus(req.getStatus());
         // The mask is the query API's echo value, not the credential: submitting it back as-is on edit
@@ -347,6 +351,7 @@ public class DeployServerManager {
         server.setAuthType("password");
         server.setRole(StringUtils.hasText(req.getRole()) ? normalizeRole(req.getRole()) : "builder");
         server.setEnvId(req.getEnvId());
+        server.setGitProxy(normalizeProxy(req.getGitProxy()));
         server.setIsLocal(1);
         server.setCredential("");
         server.setRemark(buildLocalRemark(req.getRemark()));
@@ -435,6 +440,21 @@ public class DeployServerManager {
     }
 
     /**
+     * Proxy normalization: blank becomes null ("direct connection"), a trailing slash is dropped so the
+     * value handed to {@code git -c http.proxy=} stays the canonical {@code http://host:port}
+     */
+    private String normalizeProxy(String proxy) {
+        if (!StringUtils.hasText(proxy)) {
+            return null;
+        }
+        String value = proxy.trim();
+        while (value.endsWith("/")) {
+            value = value.substring(0, value.length() - 1);
+        }
+        return value.isEmpty() ? null : value;
+    }
+
+    /**
      * Role normalization: empty/invalid values become target (legacy-data compatibility)
      */
     private String normalizeRole(String role) {
@@ -491,6 +511,7 @@ public class DeployServerManager {
                 .isLocal(server.getIsLocal() == null ? 0 : server.getIsLocal())
                 .envId(server.getEnvId())
                 .envName(envNameOf(server.getEnvId()))
+                .gitProxy(server.getGitProxy())
                 .credentialMasked(credentialCipher.mask(server.getCredential()))
                 .remark(server.getRemark())
                 .status(server.getStatus())

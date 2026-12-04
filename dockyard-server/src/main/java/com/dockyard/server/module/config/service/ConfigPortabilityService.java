@@ -144,10 +144,21 @@ public class ConfigPortabilityService {
         node.setSshUser(server.getSshUser());
         node.setAuthType(server.getAuthType());
         node.setRole(server.getRole());
+        // git_proxy may carry proxy credentials (http://user:pass@host); bundles never carry secrets,
+        // so export the address only and drop any userinfo (re-entered on the target install if needed)
+        node.setGitProxy(stripProxyCredentials(server.getGitProxy()));
         node.setRemark(server.getRemark());
         node.setStatus(server.getStatus());
         // Deliberately not exporting credential (SSH password/private-key ciphertext)
         return node;
+    }
+
+    /** Drops the {@code user:pass@} userinfo from a proxy URL, leaving scheme://host:port */
+    private String stripProxyCredentials(String proxy) {
+        if (!StringUtils.hasText(proxy)) {
+            return proxy;
+        }
+        return proxy.replaceAll("://[^@/]+@", "://");
     }
 
     private ConfigBundle.ServiceNode toServiceNode(DeployService service, Map<Long, String> serverNames) {
@@ -267,6 +278,11 @@ public class ConfigPortabilityService {
                     result.getServers().setUpdated(result.getServers().getUpdated() + 1);
                     if (!dryRun) {
                         saveReq.setId(existing.getId());
+                        // Bundles never carry an env assignment (environment ids are local to one install),
+                        // so this field is "not described by the bundle" rather than "cleared". The manager now
+                        // writes envId unconditionally (that is what makes "unassign" persist from the UI), so
+                        // re-stating it here is what keeps an import from dropping the machine out of its group
+                        saveReq.setEnvId(existing.getEnvId());
                         deployServerManager.save(saveReq);
                     }
                 } else {
@@ -295,6 +311,7 @@ public class ConfigPortabilityService {
         server.setSshUser(req.getSshUser());
         server.setAuthType(req.getAuthType());
         server.setRole(req.getRole());
+        server.setGitProxy(req.getGitProxy());
         server.setRemark(req.getRemark());
         server.setStatus(req.getStatus());
         // credential is not written by import; left empty for re-entry
@@ -311,6 +328,7 @@ public class ConfigPortabilityService {
         saveReq.setSshUser(node.getSshUser());
         saveReq.setAuthType(StringUtils.hasText(node.getAuthType()) ? node.getAuthType() : "password");
         saveReq.setRole(node.getRole());
+        saveReq.setGitProxy(node.getGitProxy());
         saveReq.setRemark(node.getRemark());
         saveReq.setStatus(node.getStatus() == null ? 1 : node.getStatus());
         return saveReq;

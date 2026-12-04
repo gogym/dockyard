@@ -54,6 +54,8 @@ public class ConfigBundle implements Serializable {
         private String sshUser;
         private String authType;
         private String role;
+        /** Machine outbound proxy; export strips any userinfo so the bundle stays secret-free */
+        private String gitProxy;
         private String remark;
         private Integer status;
     }

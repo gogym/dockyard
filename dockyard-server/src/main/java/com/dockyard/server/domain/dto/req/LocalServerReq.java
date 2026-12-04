@@ -1,5 +1,6 @@
 package com.dockyard.server.domain.dto.req;
 
+import com.dockyard.server.ssh.CommandValidator;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -40,6 +41,17 @@ public class LocalServerReq implements Serializable {
 
     @Size(max = 255, message = "Remark must be at most 255 characters")
     private String remark;
+
+    /**
+     * Outbound HTTP(S) proxy of the platform host (http://host:port, optionally http://user:pass@host:port).
+     * Besides source checkout, it also drives in-process repo browsing (JGit) and notification webhooks.
+     */
+    @Size(max = 255, message = "Proxy address must be at most 255 characters")
+    @Pattern(regexp = CommandValidator.PROXY_URL_REGEX,
+            message = "Proxy must be an http(s) address, optionally with credentials limited to letters, "
+                    + "digits and . _ ~ + = : - (no spaces, quotes, % or shell metacharacters), "
+                    + "e.g. http://192.168.1.10:7890 or http://user:pass@192.168.1.10:3128")
+    private String gitProxy;
 
     /**
      * Owning environment (null = not managed in the environment dimension); once owned,

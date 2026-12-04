@@ -31,4 +31,9 @@ public class RepoRefReq implements Serializable {
     @Min(value = 1, message = "Invalid limit")
     @Max(value = 500, message = "Limit must be at most 500")
     private Integer limit = 100;
+
+    /**
+     * Branch/tag list only: skip the short cache and ask the remote again.
+     */
+    private Boolean force;
 }

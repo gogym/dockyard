@@ -54,6 +54,11 @@ public class ServerResp implements Serializable {
     private String envName;
 
     /**
+     * Outbound HTTP(S) proxy of this machine (empty = direct connection)
+     */
+    private String gitProxy;
+
+    /**
      * Masked credential (e.g. ****** or the private key first line), no plaintext
      */
     private String credentialMasked;

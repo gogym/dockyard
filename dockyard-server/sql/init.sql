@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS `t_deploy_server` (
   `remark` VARCHAR(255) DEFAULT NULL COMMENT 'Remark',
   `status` TINYINT NOT NULL DEFAULT 1 COMMENT 'Status: 1-enabled 0-disabled',
   `env_id` BIGINT DEFAULT NULL COMMENT 'Owning environment ID (NULL = not assigned to any environment)',
+  `git_proxy` VARCHAR(255) DEFAULT NULL COMMENT 'Outbound HTTP(S) proxy of this machine (http://host:port, no credentials). Used by source checkout on the build machine; on the platform-host record it also proxies the in-process repo browsing (JGit)',
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT 'Created at',
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Updated at',
   PRIMARY KEY (`id`),
@@ -41,6 +42,18 @@ CREATE TABLE IF NOT EXISTS `t_deploy_server` (
   KEY `idx_status` (`status`),
   KEY `idx_env` (`env_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Deploy target servers';
+
+-- Upgrade path: `CREATE TABLE IF NOT EXISTS` above leaves an existing t_deploy_server untouched,
+-- so the git_proxy column must be added explicitly (MySQL has no ADD COLUMN IF NOT EXISTS; the
+-- INFORMATION_SCHEMA guard keeps the statement re-runnable).
+SET @has_git_proxy = (SELECT COUNT(*) FROM `information_schema`.`COLUMNS`
+  WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 't_deploy_server' AND `COLUMN_NAME` = 'git_proxy');
+SET @add_git_proxy = IF(@has_git_proxy = 0,
+  'ALTER TABLE `t_deploy_server` ADD COLUMN `git_proxy` VARCHAR(255) DEFAULT NULL COMMENT ''Outbound HTTP(S) proxy of this machine (http://host:port, no credentials). Used by source checkout on the build machine; on the platform-host record it also proxies the in-process repo browsing (JGit)'' AFTER `env_id`',
+  'SELECT 1');
+PREPARE stmt FROM @add_git_proxy;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 -- Built-in "Local Machine" record (exists from initial setup; credential is a placeholder
 -- empty string because the local machine is never reached via SSH).

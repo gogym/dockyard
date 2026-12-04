@@ -4,7 +4,9 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Command whitelist validation tests (focused on command injection scenarios).
@@ -87,5 +89,60 @@ class CommandValidatorTest {
                 () -> CommandValidator.validateUrl("ftp://localhost/health", "url"));
         assertThrows(IllegalArgumentException.class,
                 () -> CommandValidator.validateUrl("http://localhost/h?x=1 2", "url"));
+    }
+
+    @Test
+    void validProxyUrlShouldPass() {
+        assertDoesNotThrow(() -> CommandValidator.validateProxyUrl(null, "proxy"));
+        assertDoesNotThrow(() -> CommandValidator.validateProxyUrl("  ", "proxy"));
+        assertDoesNotThrow(() -> CommandValidator.validateProxyUrl("http://127.0.0.1:7890", "proxy"));
+        assertDoesNotThrow(() -> CommandValidator.validateProxyUrl("https://proxy.internal", "proxy"));
+        // authenticated proxies are supported on both the git and JGit path, so the rule must accept them
+        assertDoesNotThrow(
+                () -> CommandValidator.validateProxyUrl("http://user:pass-1.2@proxy.internal:3128", "proxy"));
+    }
+
+    /** The value is interpolated into a quoted shell argument, so anything with shell meaning is refused */
+    @Test
+    void proxyUrlWithInjectionShouldThrow() {
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://evil.example.com; rm -rf /", "proxy"));
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://a|b.example.com", "proxy"));
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://a$(whoami).example.com", "proxy"));
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://a`id`.example.com", "proxy"));
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://a&&b.example.com", "proxy"));
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://a b.example.com", "proxy"));
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://ho\"st.example.com", "proxy"));
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://user;p:ass@host.example.com", "proxy"));
+        // cmd expands %VAR% even inside double quotes
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://proxy%2.example.com", "proxy"));
+    }
+
+    @Test
+    void proxyUrlRejectsUnsupportedSchemesAndShapes() {
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("socks5://127.0.0.1:1080", "proxy"));
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("127.0.0.1:7890", "proxy"));
+        // a six-digit "port" is not a port
+        assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://proxy.internal:123456", "proxy"));
+    }
+
+    /** The rejection reason reaches the task log, so it must not echo the proxy password */
+    @Test
+    void rejectedProxyIsReportedMasked() {
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+                () -> CommandValidator.validateProxyUrl("http://user:secretpass@host;echo", "proxy"));
+        assertFalse(failure.getMessage().contains("secretpass"), failure.getMessage());
+        assertTrue(failure.getMessage().contains("http://****@host;echo"), failure.getMessage());
     }
 }

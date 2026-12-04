@@ -31,6 +31,8 @@ export interface ServerItem {
   status: number; // 1 启用 0 停用
   envId: Id | null; // 归属环境（null 未纳管环境维度）
   envName: string | null;
+  /** 本机出网代理（http://host:port，不含凭据），空=直连；源码检出走这台机器的代理 */
+  gitProxy?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -89,6 +91,8 @@ export interface ServerSaveData {
   remark?: string;
   status: number;
   envId?: Id | null; // 归属环境，空表示未纳管环境维度
+  /** 本机出网代理，空=直连（不支持带认证的代理） */
+  gitProxy?: string | null;
 }
 
 /**
@@ -176,6 +180,8 @@ interface LocalServerSaveData {
   remark?: string;
   status?: number;
   envId?: Id | null; // 归属环境，空表示未纳管环境维度
+  /** 平台主机出网代理：除源码拉取外，还作用于平台进程内的仓库浏览（JGit） */
+  gitProxy?: string | null;
 }
 
 /**

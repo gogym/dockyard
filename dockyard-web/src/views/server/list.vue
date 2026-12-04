@@ -394,6 +394,24 @@
           </a-select>
         </a-form-item>
         <a-form-item
+          field="gitProxy"
+          :label="t('serverList.proxy')"
+          :help="t('serverList.proxyHint')"
+          :rules="[
+            {
+              match: /^(?:|https?:\/\/(?:[^:@/?\s]+(?::[^@/?\s]*)?@)?[a-zA-Z0-9._-]+(:\d{1,5})?\/?)$/,
+              message: t('serverList.proxyHint'),
+            },
+          ]"
+        >
+          <a-input
+            v-model="form.gitProxy"
+            :max-length="255"
+            allow-clear
+            :placeholder="t('serverList.proxyPlaceholder')"
+          />
+        </a-form-item>
+        <a-form-item
           field="envId"
           :label="t('serverList.env')"
           :help="t('serverList.envHint')"
@@ -1143,6 +1161,7 @@
     credential: '',
     remark: '',
     statusEnabled: true,
+    gitProxy: '',
     envId: undefined as Id | undefined,
   });
   const form = reactive(defaultForm());
@@ -1260,6 +1279,7 @@
       credential: '',
       remark: record.remark,
       statusEnabled: record.status === 1,
+      gitProxy: record.gitProxy ?? '',
       envId: record.envId ?? undefined,
     });
     drawerVisible.value = true;
@@ -1280,6 +1300,7 @@
           role: form.role,
           remark: form.remark,
           status: form.statusEnabled ? 1 : 0,
+          gitProxy: form.gitProxy.trim() || null,
           envId: form.envId ?? null,
         });
       } else {
@@ -1294,6 +1315,7 @@
           credential: form.credential,
           remark: form.remark,
           status: form.statusEnabled ? 1 : 0,
+          gitProxy: form.gitProxy.trim() || null,
           envId: form.envId ?? null,
         };
         await saveServer(data);

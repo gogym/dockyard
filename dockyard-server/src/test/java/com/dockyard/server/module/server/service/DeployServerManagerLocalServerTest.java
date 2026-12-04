@@ -122,6 +122,7 @@ class DeployServerManagerLocalServerTest {
         req.setSshPort(2222);
         req.setSshUser("hacker");
         req.setRole("both");
+        req.setGitProxy("http://127.0.0.1:7890/");
         req.setRemark("new remark");
         req.setStatus(0);
 
@@ -134,6 +135,9 @@ class DeployServerManagerLocalServerTest {
         assertEquals(0, localServer.getStatus());
         assertEquals("127.0.0.1", localServer.getHost());
         assertEquals("local", localServer.getSshUser());
+        // Proxy is editable on the built-in record (normalized: trailing slash dropped); the proxy is
+        // now resolved lazily per connection, so there is no JVM-global re-apply to assert here
+        assertEquals("http://127.0.0.1:7890", localServer.getGitProxy());
         verify(repository).findByName("local-alias");
         verify(repository).updateById(localServer);
     }

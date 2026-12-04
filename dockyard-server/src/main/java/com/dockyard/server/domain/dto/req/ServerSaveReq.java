@@ -1,5 +1,6 @@
 package com.dockyard.server.domain.dto.req;
 
+import com.dockyard.server.ssh.CommandValidator;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -63,6 +64,23 @@ public class ServerSaveReq implements Serializable {
 
     @Size(max = 255, message = "Remark must be at most 255 characters")
     private String remark;
+
+    /**
+     * Outbound HTTP(S) proxy of this machine, e.g. {@code http://192.168.1.10:7890} or an
+     * authenticated one {@code http://user:pass@192.168.1.10:3128}. Empty = direct connection. The
+     * address must be reachable from this machine: {@code 127.0.0.1} on a remote build machine points
+     * at the build machine, not at the platform host.
+     * <p>
+     * The pattern is shared with {@code CommandValidator.validateProxyUrl}, the check the build runs
+     * just before the address reaches a shell: two separate patterns always drift, and a proxy the UI
+     * accepts but the build refuses turns into a failure that only shows up mid-deployment.
+     */
+    @Size(max = 255, message = "Proxy address must be at most 255 characters")
+    @Pattern(regexp = CommandValidator.PROXY_URL_REGEX,
+            message = "Proxy must be an http(s) address, optionally with credentials limited to letters, "
+                    + "digits and . _ ~ + = : - (no spaces, quotes, % or shell metacharacters), "
+                    + "e.g. http://192.168.1.10:7890 or http://user:pass@192.168.1.10:3128")
+    private String gitProxy;
 
     /**
      * Role: target (deploy only), builder (build only), both (empty = target, for backward

@@ -37,11 +37,11 @@ public class RepoController {
         this.gitRepoService = gitRepoService;
     }
 
-    @Operation(summary = "Branches and tags (ls-remote against the remote directly)")
+    @Operation(summary = "Branches and tags (ls-remote against the remote, briefly cached)")
     @RequiresPermission(Permissions.REPO_VIEW)
     @PostMapping("/refs")
     public Result<Map<String, Object>> refs(@Valid @RequestBody RepoRefReq req) {
-        return Result.success(gitRepoService.refs(req.getServiceId()));
+        return Result.success(gitRepoService.refs(req.getServiceId(), Boolean.TRUE.equals(req.getForce())));
     }
 
     @Operation(summary = "Commit history (latest N commits)")

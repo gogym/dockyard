@@ -4,12 +4,14 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.dockyard.server.module.credential.service.CredentialResolver;
 import com.dockyard.server.module.deploy.step.StepVariableResolver;
+import com.dockyard.server.module.server.service.PlatformProxyResolver;
 import com.dockyard.server.ssh.CredentialCipher;
 import com.dockyard.server.domain.entity.DeployService;
 import com.dockyard.server.domain.dto.req.PipelineStepDef;
 import lombok.extern.slf4j.Slf4j;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.api.LsRemoteCommand;
+import org.eclipse.jgit.api.TransportCommand;
 import org.eclipse.jgit.api.errors.GitAPIException;
 import org.eclipse.jgit.diff.DiffFormatter;
 import org.eclipse.jgit.lib.ObjectId;
@@ -17,13 +19,19 @@ import org.eclipse.jgit.lib.Ref;
 import org.eclipse.jgit.lib.Repository;
 import org.eclipse.jgit.transport.CredentialsProvider;
 import org.eclipse.jgit.transport.RefSpec;
+import org.eclipse.jgit.transport.TransportHttp;
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
+import org.eclipse.jgit.transport.http.HttpConnection;
+import org.eclipse.jgit.transport.http.JDKHttpConnectionFactory;
 import org.springframework.stereotype.Service;
 
 import com.dockyard.server.module.service.repository.DeployServiceRepository;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
+import java.net.Proxy;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -58,38 +66,89 @@ public class GitRepoService {
     /** Per-diff output cap (chars), preventing huge commits from dragging the frontend down */
     private static final int MAX_DIFF_CHARS = 200_000;
     private static final int MAX_COMMIT_MESSAGE = 2000;
+    /**
+     * Branch/tag list cache TTL. The dropdown asked the remote again on every dialog open, each one a full
+     * round trip to GitHub; 10 seconds absorbs those repeats while staying short enough that a branch
+     * pushed a moment ago shows up without a manual refresh
+     */
+    private static final long REFS_CACHE_TTL_MILLIS = 10_000L;
+    /**
+     * ls-remote timeout. 30 seconds of spinner is indistinguishable from a hung request: on an unreachable
+     * repo the dropdown now reports the failure after 8 seconds instead of hanging
+     */
+    private static final int LS_REMOTE_TIMEOUT_SECONDS = 8;
+    /** Cache entry guard (a long-lived process must not accumulate every service it ever listed) */
+    private static final int REFS_CACHE_MAX_ENTRIES = 256;
 
     private final DeployServiceRepository serviceRepository;
     private final CredentialResolver credentialResolver;
     private final CredentialCipher cipher;
+    private final PlatformProxyResolver proxyResolver;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final ConcurrentHashMap<Long, Object> locks = new ConcurrentHashMap<>();
+    /** serviceId -> branch/tag listing (read-mostly, refreshed on expiry; see {@link #refs(Long, boolean)}) */
+    private final ConcurrentHashMap<Long, RefsCache> refsCache = new ConcurrentHashMap<>();
 
     public GitRepoService(DeployServiceRepository serviceRepository,
                           CredentialResolver credentialResolver,
-                          CredentialCipher cipher) {
+                          CredentialCipher cipher,
+                          PlatformProxyResolver proxyResolver) {
         this.serviceRepository = serviceRepository;
         this.credentialResolver = credentialResolver;
         this.cipher = cipher;
+        this.proxyResolver = proxyResolver;
     }
 
     /** git_checkout step config (from the service's pipeline) */
-    private record RepoConfig(String repoUrl, String token, String defaultBranch) { }
+    record RepoConfig(String repoUrl, String token, String defaultBranch) { }
+
+    /** Cached listing plus the deadline after which the remote is asked again */
+    private record RefsCache(Map<String, Object> result, long expiresAt) { }
 
     /**
-     * Branch and tag lists (ls-remote queries the remote directly)
+     * Branch and tag list (ls-remote against the remote), served from cache inside the TTL
      */
     public Map<String, Object> refs(Long serviceId) {
-        RepoConfig config = repoConfigOf(serviceId);
+        return refs(serviceId, false);
+    }
+
+    /**
+     * Same with {@code force}, which skips the cache (an explicit refresh must not wait for expiry)
+     */
+    public Map<String, Object> refs(Long serviceId, boolean force) {
+        long now = System.currentTimeMillis();
+        RefsCache cached = refsCache.get(serviceId);
+        if (cached != null && !force && cached.expiresAt() > now) {
+            return cached.result();
+        }
+        // Re-reads on failure by design: an exception never reaches the cache, so a repo that was
+        // unreachable stays retryable immediately instead of showing as empty for the whole TTL
+        Map<String, Object> result = fetchRefs(repoConfigOf(serviceId));
+        // No per-service lock here on purpose: {@code locks} serializes mirror clones/fetches, and waiting
+        // behind a 120-second clone would make the dropdown worse than the duplicated round trip it prevents
+        if (refsCache.size() >= REFS_CACHE_MAX_ENTRIES) {
+            refsCache.entrySet().removeIf(e -> e.getValue().expiresAt() <= now);
+        }
+        if (refsCache.size() < REFS_CACHE_MAX_ENTRIES) {
+            refsCache.put(serviceId, new RefsCache(result, now + REFS_CACHE_TTL_MILLIS));
+        }
+        return result;
+    }
+
+    /**
+     * Branch and tag list (ls-remote queries the remote directly)
+     */
+    Map<String, Object> fetchRefs(RepoConfig config) {
         CredentialsProvider credentials = credentialsProvider(config.token());
         LsRemoteCommand cmd = Git.lsRemoteRepository()
                 .setRemote(config.repoUrl())
                 .setHeads(true)
                 .setTags(true)
-                .setTimeout(30);
+                .setTimeout(LS_REMOTE_TIMEOUT_SECONDS);
         if (credentials != null) {
             cmd.setCredentialsProvider(credentials);
         }
+        applyProxy(cmd, config.repoUrl());
         List<Map<String, Object>> branches = new ArrayList<>();
         List<Map<String, Object>> tags = new ArrayList<>();
         try {
@@ -263,26 +322,27 @@ public class GitRepoService {
                 if (parent != null && !parent.exists() && !parent.mkdirs()) {
                     throw new IllegalStateException("Failed to create the cache dir: " + parent.getPath());
                 }
-                Git.cloneRepository()
+                var clone = Git.cloneRepository()
                         .setURI(config.repoUrl())
                         .setBare(true)
                         .setDirectory(dir)
                         .setCloneAllBranches(true)
                         .setCredentialsProvider(credentials)
-                        .setTimeout(120)
-                        .call()
-                        .close();
+                        .setTimeout(120);
+                applyProxy(clone, config.repoUrl());
+                clone.call().close();
             } else {
                 Git git = Git.open(dir);
                 try {
-                    git.fetch()
+                    var fetch = git.fetch()
                             .setRemote("origin")
                             .setRefSpecs(new RefSpec("+refs/heads/*:refs/heads/*"),
                                     new RefSpec("+refs/tags/*:refs/tags/*"))
                             .setForceUpdate(true)
                             .setCredentialsProvider(credentials)
-                            .setTimeout(120)
-                            .call();
+                            .setTimeout(120);
+                    applyProxy(fetch, config.repoUrl());
+                    fetch.call();
                 } finally {
                     git.close();
                 }
@@ -299,6 +359,58 @@ public class GitRepoService {
 
     private CredentialsProvider credentialsProvider(String token) {
         return token == null || token.isBlank() ? null : new UsernamePasswordCredentialsProvider(token, "");
+    }
+
+    /**
+     * Applies the platform-host proxy to a JGit command on a per-connection basis, independent of
+     * process-global JVM proxy properties. The proxy is injected through a custom HTTP connection
+     * factory (JGit computes its own proxy from the JVM ProxySelector, which we ignore); a null
+     * route (no proxy / bypass / direct) leaves the command untouched.
+     */
+    private void applyProxy(TransportCommand<?, ?> cmd, String repoUrl) {
+        PlatformProxyResolver.ProxyRoute route = proxyResolver.route(repoUrl);
+        if (route == null) {
+            return;
+        }
+        cmd.setTransportConfigCallback(transport -> {
+            if (transport instanceof TransportHttp http) {
+                http.setHttpConnectionFactory(new ProxyAwareHttpConnectionFactory(route));
+            }
+        });
+    }
+
+    /**
+     * JGit HTTP connection factory that always opens through one fixed proxy, ignoring the proxy
+     * JGit derives from the JVM default ProxySelector. Adds a pre-emptive {@code Proxy-Authorization}
+     * header when the proxy is authenticated (the JDK Authenticator in {@code PlatformProxyResolver}
+     * covers the HTTPS CONNECT challenge path). Extending {@code JDKHttpConnectionFactory} keeps
+     * {@code HttpConnectionFactory2.newSession()} working so JGit still applies SSL-verify settings.
+     */
+    private static final class ProxyAwareHttpConnectionFactory extends JDKHttpConnectionFactory {
+        private final Proxy proxy;
+        private final String authHeader;
+
+        ProxyAwareHttpConnectionFactory(PlatformProxyResolver.ProxyRoute route) {
+            this.proxy = route.proxy();
+            this.authHeader = route.preemptiveAuth();
+        }
+
+        @Override
+        public HttpConnection create(URL url) throws IOException {
+            return decorate(super.create(url, proxy));
+        }
+
+        @Override
+        public HttpConnection create(URL url, Proxy ignored) throws IOException {
+            return decorate(super.create(url, proxy));
+        }
+
+        private HttpConnection decorate(HttpConnection conn) {
+            if (authHeader != null) {
+                conn.setRequestProperty("Proxy-Authorization", authHeader);
+            }
+            return conn;
+        }
     }
 
     private Map<String, Object> commitItem(org.eclipse.jgit.revwalk.RevCommit c) {

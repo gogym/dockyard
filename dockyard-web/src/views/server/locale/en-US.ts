@@ -30,9 +30,13 @@ export default {
   'serverList.roleHint':
     'Servers marked build-only/both can be selected as a build machine, running checkout, build and push steps during deployment; the built-in Platform Host record is also selectable',
   'serverList.localEditHint':
-    'Built-in record: the host running this platform, accessed without SSH. Connection info stays built-in; only name/role/environment/remark/status are editable',
+    'Built-in record: the host running this platform, accessed without SSH. Connection info stays built-in; only name/role/environment/proxy/remark/status are editable',
   'serverList.localRoleHint':
     'Built-in record: selectable as build machine with build-only/both; when used as a deploy target, deploy steps run directly on the platform host (image transfer and deploy files supported)',
+  'serverList.proxy': 'Outbound Proxy',
+  'serverList.proxyPlaceholder': 'http://192.168.1.10:7890',
+  'serverList.proxyHint':
+    'HTTP proxy this machine uses to pull source code (http://host:port; authenticated proxies such as http://user:pass@host:port are also supported). Leave empty for a direct connection. The address must be reachable from that machine — 127.0.0.1 on a remote build machine means the build machine itself, not the platform host. The Platform Host proxy also applies to in-app repository browsing (branches, commits, diffs) and notification webhooks',
   'serverList.serverType': 'Server Type',
   'serverList.remoteType': 'Remote Server',
   'serverList.localType': 'Platform Host',
