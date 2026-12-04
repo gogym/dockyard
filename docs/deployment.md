@@ -30,32 +30,35 @@ vim .env    # create it (see the variable tables below); fill every secret
 docker compose up -d
 ```
 
-The web image is built from `dockyard-web/` (`deploy/Dockerfile.web`) and the server
-image from `dockyard-server/` (`deploy/Dockerfile.server`). From inside the compose
+The web image is built from `dockyard-web/` (`deploy/dockyard-web/Dockerfile`) and the server
+image from `dockyard-server/` (`deploy/dockyard-server/Dockerfile`). From inside the compose
 network, reach a host-installed MySQL via `host.docker.internal:3306`
 (Windows/macOS) or your Linux host IP.
 
 ### Build & deploy scripts
 
-Two helper scripts ship in `deploy/` (plus a PowerShell twin, `build.ps1`,
-for Windows build hosts):
+Scripts ship in `deploy/` (each build script has a PowerShell twin for Windows
+build hosts). Model mirrors open-dfs: build & push to a registry, then pull on
+the server:
 
 ```bash
 # Build host: build images (Maven/npm run inside Docker; no JDK/Node needed)
-./build.sh all --tag v1.0.0            # add --push once REGISTRY is configured
-.\build.ps1 all --tag v1.0.0 --push    # Windows equivalent
+./build-and-push.sh dockyard-server all v1.0.0          # build + push backend
+./build-and-push-frontend.sh --tag v1.0.0               # build + push frontend
+.\build-and-push.ps1 dockyard-server all v1.0.0         # Windows equivalent
+.\build-and-push-frontend.ps1 --tag v1.0.0              # Windows equivalent
 
-# Deploy host: deploy / upgrade / operate
-./deploy.sh update                     # source mode (REGISTRY unset): compose up -d --build
-./deploy.sh update --env prod          # load the .env.prod overlay
-./deploy.sh update --tag v1.0.0        # image mode (REGISTRY set): pull + up -d --no-build
-./deploy.sh status | logs server       # operations
+# Deploy host: pull from the registry / upgrade / operate
+./deploy-from-registry.sh update                 # interactive picker
+./deploy-from-registry.sh update dockyard-server # backend only
+./deploy-from-registry.sh update dockyard-web --tag v1.0.0
+./deploy-from-registry.sh status | logs dockyard-server   # operations
 ```
 
-The deploy mode follows `REGISTRY` in `.env`: unset = images are built on the
-deploy host; set = pre-built images are pulled from the registry. `deploy.sh
-update` also runs pre-flight checks (docker socket, host paths) and waits for
-`/actuator/health` to report `UP`.
+Images are named `${REGISTRY}/<service>:<tag>` (compose derives it from
+`REGISTRY` + `SERVER_IMAGE_TAG` / `WEB_IMAGE_TAG`). `deploy-from-registry.sh
+update` runs pre-flight checks (docker socket, host paths), pulls, recreates
+the container and waits for `/actuator/health` to report `UP`.
 
 ### Multi-environment overlays
 
@@ -63,8 +66,9 @@ Keep a base `.env` plus per-env overlay files (e.g. `.env.prod`, `.env.test`,
 both git-ignored) and load them in order — later files override earlier keys:
 
 ```bash
-docker compose --env-file .env --env-file .env.prod up -d     # production
-docker compose --env-file .env --env-file .env.test up -d     # test
+deploy-from-registry.sh update          # DEPLOY_ENV=prod in .env -> loads .env.prod
+deploy-from-registry.sh update dockyard-web --tag v1.0.0   # CLI --tag overrides
+deploy-from-registry.sh start           # full stack up
 ```
 
 The overlay typically carries `SPRING_PROFILES_ACTIVE`, `DOCKYARD_DATASOURCE_*`,
@@ -152,29 +156,32 @@ vim .env    # 按下方变量表创建 .env；填齐全部机密，并把
 docker compose up -d
 ```
 
-web 镜像由 `dockyard-web/` 构建（`deploy/Dockerfile.web`），server 镜像由 `dockyard-server/`
-构建（`deploy/Dockerfile.server`）。compose 网络内访问宿主机 MySQL 用
+web 镜像由 `dockyard-web/` 构建（`deploy/dockyard-web/Dockerfile`），server 镜像由 `dockyard-server/`
+构建（`deploy/dockyard-server/Dockerfile`）。compose 网络内访问宿主机 MySQL 用
 `host.docker.internal:3306`（Windows/macOS）或 Linux 宿主机 IP。
 
 ### 构建与部署脚本
 
-`deploy/` 自带两个脚本（Windows 构建机另有等价的 `build.ps1`）：
+`deploy/` 自带脚本（每个构建脚本都有 Windows PowerShell 等价版本），沿用
+open-dfs 模型：构建并推送到镜像仓库，服务器再从仓库拉取：
 
 ```bash
 # 构建机：构建镜像（Maven/npm 在 Docker 内执行，本机无需 JDK/Node）
-./build.sh all --tag v1.0.0            # 配置 REGISTRY 后可加 --push 推送
-.\build.ps1 all --tag v1.0.0 --push    # Windows 等价版本
+./build-and-push.sh dockyard-server all v1.0.0          # 构建并推送后端
+./build-and-push-frontend.sh --tag v1.0.0               # 构建并推送前端
+.\build-and-push.ps1 dockyard-server all v1.0.0         # Windows 等价版本
+.\build-and-push-frontend.ps1 --tag v1.0.0              # Windows 等价版本
 
-# 部署机：部署 / 升级 / 运维
-./deploy.sh update                     # 源码模式（未配置 REGISTRY）：compose up -d --build
-./deploy.sh update --env prod          # 加载 .env.prod 覆盖
-./deploy.sh update --tag v1.0.0        # 镜像模式（已配置 REGISTRY）：pull + up -d --no-build
-./deploy.sh status | logs server       # 运维命令
+# 部署机：从仓库拉取 / 升级 / 运维
+./deploy-from-registry.sh update                 # 交互式选择服务
+./deploy-from-registry.sh update dockyard-server # 仅更新后端
+./deploy-from-registry.sh update dockyard-web --tag v1.0.0
+./deploy-from-registry.sh status | logs dockyard-server   # 运维命令
 ```
 
-部署模式由 `.env` 中的 `REGISTRY` 决定：留空 = 在部署本机构建镜像；填写 =
-从镜像仓库拉取预构建镜像。`deploy.sh update` 还会执行前置检查（docker
-socket、宿主机路径）并等待 `/actuator/health` 返回 `UP`。
+镜像名为 `${REGISTRY}/<服务>:<tag>`（compose 由 `REGISTRY` + `SERVER_IMAGE_TAG` /
+`WEB_IMAGE_TAG` 推导）。`deploy-from-registry.sh update` 会执行前置检查（docker
+socket、宿主机路径）、拉取镜像、重建容器并等待 `/actuator/health` 返回 `UP`。
 
 ### 多环境覆盖配置
 
@@ -182,8 +189,9 @@ socket、宿主机路径）并等待 `/actuator/health` 返回 `UP`。
 按顺序加载——后加载的键覆盖先前的：
 
 ```bash
-docker compose --env-file .env --env-file .env.prod up -d     # 生产
-docker compose --env-file .env --env-file .env.test up -d     # 测试
+deploy-from-registry.sh update          # .env 中 DEPLOY_ENV=prod -> 加载 .env.prod
+deploy-from-registry.sh update dockyard-web --tag v1.0.0   # 命令行 --tag 覆盖
+deploy-from-registry.sh start           # 全套启动
 ```
 
 覆盖文件通常承载 `SPRING_PROFILES_ACTIVE`、`DOCKYARD_DATASOURCE_*`、

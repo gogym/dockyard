@@ -44,13 +44,14 @@ Environment files (`.env.development` / `.env.production` / `.env.preview`):
 | --- | --- | --- |
 | `VITE_APP_NAME` | `DockYard` | Brand name shown in the document title |
 | `VITE_APP_DESCRIPTION` | `DockYard DevOps 部署管理平台` | Brand description |
-| `VITE_API_BASE_URL` | `/api` | Same-origin API prefix; in dev it is proxied to the backend, in production nginx (`deploy/nginx.conf`) forwards `/api/` to the backend service |
+| `VITE_API_BASE_URL` | `/api` | Same-origin API prefix; in dev it is proxied to the backend, in production nginx (`deploy/dockyard-web/nginx.conf`) forwards `/api/` to the backend service |
 
 ## Deployment
 
-`deploy/Dockerfile` builds a static bundle served by nginx; `deploy/nginx.conf`
-proxies `/api/` to the backend (with SSE-friendly buffering disabled). See the
-repository root `deploy/` folder for the full docker-compose setup.
+`deploy/dockyard-web/Dockerfile` builds a static bundle served by nginx;
+`deploy/dockyard-web/nginx.conf` proxies `/api/` to the backend (with SSE-friendly
+buffering disabled). See the repository root `deploy/` folder for the full
+docker-compose setup.
 
 ## License
 

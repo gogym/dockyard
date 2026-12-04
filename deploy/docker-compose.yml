@@ -1,131 +1,95 @@
-# DockYard deployment stack: server + web (nginx). / DockYard 部署编排：server + web（nginx）。
+# ================================================================================================================
+# DockYard 一键部署（server + web（nginx）；mysql 服务已注释停用，数据库用外部环境）
+#   cp .env.test .env   # 修改密钥与 DOCKYARD_DATASOURCE_URL 后
+#   docker compose up -d
+#   恢复内置 mysql：取消对应服务注释即可
 #
-# NOTE — MySQL is NOT started here: install your own MySQL 8 (or use a managed
-# one), run dockyard-server/sql/init.sql once to create the `dockyard` schema, and point
-# the server at it via DOCKYARD_DATASOURCE_* in .env. From inside the compose
-# network, reach a host-installed MySQL via host.docker.internal:3306
-# (Windows/macOS) or your Linux host IP.
-# 注意——这里不会启动 MySQL：请自行安装 MySQL 8（或使用托管实例），先执行一次
-# dockyard-server/sql/init.sql 创建 `dockyard` 库，再通过 .env 中的
-# DOCKYARD_DATASOURCE_* 指向它。compose 网络内访问宿主机 MySQL 用
-# host.docker.internal:3306（Windows/macOS）或 Linux 宿主机 IP。
-#
-# Prefer a compose-managed MySQL instead? Uncomment the `mysql` service below
-# (and add the depends_on block back on `server`), set MYSQL_ROOT_PASSWORD in
-# .env, then: docker compose up -d
-# 偏好 compose 托管 MySQL？取消下方 `mysql` 服务块注释（并把 server 的
-# depends_on 块加回来），在 .env 设置 MYSQL_ROOT_PASSWORD，然后：docker compose up -d
-services:
-  # -------------------------------------------------------------------------
-  # OPTIONAL MySQL (disabled by default): uncomment this whole block when you
-  # prefer a compose-managed database. On first start it creates the
-  # `dockyard` database and the t_deploy_* tables from dockyard-server/sql/init.sql.
-  # Also restore the depends_on block on `server` and set MYSQL_ROOT_PASSWORD
-  # in .env.
-  # 可选 MySQL（默认禁用）：偏好 compose 托管数据库时取消整个块注释。首次启动
-  # 会创建 `dockyard` 库及 init.sql 中的 t_deploy_* 表；同时恢复 server 的
-  # depends_on 块并在 .env 设置 MYSQL_ROOT_PASSWORD。
-  # -------------------------------------------------------------------------
-  #  mysql:
-  #    image: mysql:8.0
-  #    environment:
-  #      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
-  #      MYSQL_DATABASE: ${MYSQL_DATABASE:-dockyard}
-  #    command:
-  #      - --character-set-server=utf8mb4
-  #      - --collation-server=utf8mb4_general_ci
-  #    volumes:
-  #      - dockyard-mysql-data:/var/lib/mysql
-  #      - ../dockyard-server/sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-  #    healthcheck:
-  #      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-  #      interval: 10s
-  #      timeout: 5s
-  #      retries: 10
-  #      start_period: 30s
-  #    restart: unless-stopped
+# 注意——这里默认不启动 MySQL：请自行安装 MySQL 8（或使用托管实例），先执行一次
+# dockyard-server/sql/init.sql 创建 `dockyard` 库，再通过 .env 中的 DOCKYARD_DATASOURCE_*
+# 指向它。compose 网络内访问宿主机 MySQL 用 host.docker.internal:3306（Windows/macOS）
+# 或 Linux 宿主机 IP。
+# ================================================================================================================
+name: dockyard
 
+services:
+  # ---------- MySQL 8（已停用：改用外部数据库；恢复时取消注释即可） ----------
+  # mysql:
+  #   image: mysql:8.0
+  #   container_name: dockyard-mysql
+  #   restart: unless-stopped
+  #   environment:
+  #     MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+  #     MYSQL_DATABASE: ${MYSQL_DATABASE:-dockyard}
+  #     TZ: Asia/Shanghai
+  #   command:
+  #     - --character-set-server=utf8mb4
+  #     - --collation-server=utf8mb4_general_ci
+  #   volumes:
+  #     - mysql-data:/var/lib/mysql
+  #     - ../dockyard-server/sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+  #   healthcheck:
+  #     test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 10
+  #     start_period: 30s
+
+  # ---------- DockYard 后端 ----------
   server:
-    # SERVER_IMAGE/WEB_IMAGE are computed by deploy.sh/build.sh from REGISTRY +
-    # IMAGE_TAG; with no REGISTRY they resolve to the locally built tags below
-    # SERVER_IMAGE/WEB_IMAGE 由 deploy.sh/build.sh 根据 REGISTRY + IMAGE_TAG
-    # 计算注入；未配置 REGISTRY 时解析为下方本地构建的镜像 tag
-    image: ${SERVER_IMAGE:-dockyard-server:latest}
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.server
+      dockerfile: deploy/dockyard-server/Dockerfile
+    image: ${REGISTRY:-ccr.ccs.tencentyun.com/sidu}/dockyard-server:${SERVER_IMAGE_TAG:-latest}
     container_name: dockyard-server
+    restart: unless-stopped
+    # mysql 服务已停用，改由外部数据库提供，需在 .env 中配置 DOCKYARD_DATASOURCE_URL/USERNAME/PASSWORD
     environment:
-      # Set via the env-file overlay (SPRING_PROFILES_ACTIVE=prod|test)
-      # 由 env 覆盖文件设置（SPRING_PROFILES_ACTIVE=prod|test）
+      # 运行环境：默认 prod，可在 .env 设 SPRING_PROFILES_ACTIVE=test 覆盖。
+      # 必须显式声明——否则容器沿用镜像构建时烘焙的 profile（Dockerfile 未带 -P，默认 dev）
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
-      # Point at your own MySQL 8 (see the NOTE at the top of this file);
-      # from inside the compose network use host.docker.internal (Windows/macOS)
-      # 指向自装 MySQL 8（见文件顶部 NOTE）；compose 网络内用
-      # host.docker.internal（Windows/macOS）访问宿主机
+      TZ: Asia/Shanghai
+      JAVA_OPTS: ${JAVA_OPTS:--Xms256m -Xmx512m -XX:+UseG1GC -XX:MaxGCPauseMillis=200}
+      # 指向自装 MySQL 8（见文件顶部 NOTE）；compose 网络内用 host.docker.internal（Windows/macOS）访问宿主机
       DOCKYARD_DATASOURCE_URL: ${DOCKYARD_DATASOURCE_URL:?set DOCKYARD_DATASOURCE_URL in .env}
-      # init.sql does not create an app account; the quick-start path uses root.
-      # For production, create a least-privilege account and override both values.
-      # init.sql 不创建应用账号；快速开始路径使用 root。生产环境请创建
-      # 最小权限账号并覆盖这两个值。
+      # init.sql 不创建应用账号；快速开始路径使用 root。生产环境请创建最小权限账号并覆盖这两个值。
       DOCKYARD_DATASOURCE_USERNAME: ${DOCKYARD_DATASOURCE_USERNAME:-root}
       DOCKYARD_DATASOURCE_PASSWORD: ${DOCKYARD_DATASOURCE_PASSWORD:?set DOCKYARD_DATASOURCE_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (>= 32 random chars)}
       DOCKYARD_JENKINS_LOGIN_USERNAME: ${DOCKYARD_JENKINS_LOGIN_USERNAME:?set DOCKYARD_JENKINS_LOGIN_USERNAME in .env}
       DOCKYARD_JENKINS_LOGIN_PASSWORD: ${DOCKYARD_JENKINS_LOGIN_PASSWORD:?set DOCKYARD_JENKINS_LOGIN_PASSWORD in .env}
-      # Credential master key: without it a key file is generated inside the container
-      # and every stored credential breaks on container recreation
-      # 凭据加密主密钥：不设置时会在容器内生成密钥文件，容器重建后
-      # 已存凭据将无法解密
+      # 凭据加密主密钥：不设置时会在容器内生成密钥文件，容器重建后已存凭据将无法解密
       DOCKYARD_JENKINS_CRED_KEY: ${DOCKYARD_JENKINS_CRED_KEY:?set DOCKYARD_JENKINS_CRED_KEY in .env (>= 32 random chars)}
       DOCKYARD_JENKINS_INSECURE_DEFAULTS_ALLOWED: ${DOCKYARD_JENKINS_INSECURE_DEFAULTS_ALLOWED:-false}
     volumes:
-      # Server logs (log4j2 writes to /app/logs inside the container)
       # server 日志（log4j2 写容器内 /app/logs）
       - ${HOST_LOG_PATH:-./logs}/server:/app/logs
-      # Pipeline steps (docker build / compose deploy) drive the HOST docker
-      # daemon through this socket
       # 流水线步骤（docker build / compose 部署）经此 socket 驱动宿主机 dockerd
       - /var/run/docker.sock:/var/run/docker.sock
-      # Build workspace: the path MUST be identical inside and outside the
-      # container — docker run -v in pipeline steps is resolved by the HOST
-      # dockerd against the same absolute path
-      # 构建工作区：容器内外路径必须一致——流水线步骤中的 docker run -v
-      # 由宿主机 dockerd 按同一绝对路径解析
+      # 构建工作区：容器内外路径必须一致——流水线步骤中的 docker run -v 由宿主机 dockerd 按同一绝对路径解析
       - ${HOST_BUILD_WORKSPACE:-/opt/build-workspace}:/opt/build-workspace
-      # Maven repository cache mounted into build containers
       # Maven 仓库缓存（挂载进构建容器）
       - ${HOST_MAVEN_CACHE:-/root/.m2}:/root/.m2
-      # Platform-host deploy root: pre-checks (test -d/df) and compose_deploy
-      # steps run inside the container and must see the host deployment tree
-      # at the same absolute path
-      # 平台本机部署根目录：预检（test -d/df）与 compose_deploy 步骤在容器内
-      # 执行，必须以相同绝对路径看到宿主机部署树
+      # 平台本机部署根目录：预检（test -d/df）与 compose_deploy 步骤在容器内执行，必须以相同绝对路径看到宿主机部署树
       - ${HOST_DEPLOY_ROOT:-/home/dockyard}:/home/dockyard
-      # Credential key file fallback: ~/.dockyard/cred.key (user.home=/root in
-      # the container) survives container recreation when DOCKYARD_JENKINS_CRED_KEY
-      # is unset
-      # 凭据密钥文件兜底：~/.dockyard/cred.key（容器内 user.home=/root），
-      # 未设置 DOCKYARD_JENKINS_CRED_KEY 时可跨容器重建保留
+      # 凭据密钥文件兜底：~/.dockyard/cred.key（容器内 user.home=/root），未设置 DOCKYARD_JENKINS_CRED_KEY 时可跨容器重建保留
       - dockyard-cred-key:/root/.dockyard
     ports:
-      - "${SERVER_PORT:-6703}:6703"
-    restart: unless-stopped
+      - "${DOCKYARD_SERVER_PORT:-6703}:6703"
 
+  # ---------- 管理控制台（nginx 静态 + 反代） ----------
   web:
-    image: ${WEB_IMAGE:-dockyard-web:latest}
     build:
       context: ..
-      dockerfile: deploy/Dockerfile.web
+      dockerfile: deploy/dockyard-web/Dockerfile
+    image: ${REGISTRY:-ccr.ccs.tencentyun.com/sidu}/dockyard-web:${WEB_IMAGE_TAG:-latest}
+    container_name: dockyard-web
+    restart: unless-stopped
     depends_on:
       - server
     ports:
-      - "${WEB_PORT:-8080}:80"
-    restart: unless-stopped
+      - "${DOCKYARD_WEB_PORT:-80}:80"
 
-# dockyard-mysql-data is used only by the optional mysql service above
-# dockyard-mysql-data 仅被上方可选的 mysql 服务使用
 volumes:
-  # credential key file fallback (/root/.dockyard in the server container)
+  # mysql-data:   # 随 mysql 服务停用
   # 凭据密钥文件兜底卷（server 容器内 /root/.dockyard）
   dockyard-cred-key:

@@ -1,17 +1,16 @@
-# DockYard server image: multi-stage build from source.
-# DockYard server 镜像：从源码多阶段构建。
+# ================================================================================================================
+# DockYard server 镜像：从源码多阶段构建（build context = 仓库根目录）
+#   docker build -f deploy/dockyard-server/Dockerfile .
 #
-# Pipeline steps that run on the platform host itself (git checkout, docker
-# build/push, compose deploy) execute INSIDE this container, so the runtime
-# stage ships git, the docker CLI and the compose plugin; the docker daemon
-# is reached through the host's /var/run/docker.sock (mount it when running).
-# 平台本机执行的流水线步骤（git 拉取、docker build/push、compose 部署）在
-# 本容器内运行，因此运行时镜像自带 git、docker CLI 与 compose 插件；
-# docker daemon 经宿主机的 /var/run/docker.sock 访问（运行时挂载）。
+# 平台本机执行的流水线步骤（git 拉取、docker build/push、compose 部署）在本容器内运行，
+# 因此运行时镜像自带 git、docker CLI 与 compose 插件；docker daemon 经宿主机的
+# /var/run/docker.sock 访问（运行时挂载）。
+# ================================================================================================================
+
+# ---- 构建阶段：Maven + JDK17 ----
 FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /build
 
-# Cache dependencies first (re-run is fast when only sources change)
 # 先缓存依赖（仅源码变化时重跑很快）
 COPY dockyard-server/pom.xml ./
 RUN mvn -B -q dependency:go-offline || true
@@ -19,12 +18,11 @@ RUN mvn -B -q dependency:go-offline || true
 COPY dockyard-server/src ./src
 RUN mvn -B -q package -DskipTests
 
+# ---- 运行阶段：JRE17 ----
 FROM eclipse-temurin:17-jre
+WORKDIR /app
 
-# Timezone + UTF-8 locale (without it sun.jnu.encoding degrades to
-# ANSI_X3.4-1968 and non-ASCII command output turns into garbage)
-# 时区 + UTF-8 locale（否则 sun.jnu.encoding 退化为 ANSI_X3.4-1968，
-# 非 ASCII 命令输出会变乱码）
+# 时区 + UTF-8 locale（否则 sun.jnu.encoding 退化为 ANSI_X3.4-1968，非 ASCII 命令输出会变乱码）
 ENV TZ=Asia/Shanghai
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo "$TZ" > /etc/timezone \
     && apt-get update \
@@ -33,7 +31,6 @@ RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo "$TZ" > /etc/timezone
     && localedef -i en_US -f UTF-8 en_US.UTF-8
 ENV LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
 
-# docker CLI + compose plugin for in-container pipeline steps
 # 容器内流水线步骤所需的 docker CLI + compose 插件
 ARG DOCKER_CLI_VERSION=27.3.1
 ARG DOCKER_COMPOSE_VERSION=2.39.1
@@ -47,19 +44,12 @@ RUN curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-${
     && chmod +x /usr/local/lib/docker/cli-plugins/docker-compose \
     && rm -rf /tmp/docker /tmp/docker.tgz \
     && git --version && docker --version && docker compose version
-# No buildx plugin: force the classic builder (CLI 27 defaults to BuildKit and
-# fails outright without the plugin)
 # 不装 buildx 插件：强制经典构建器（CLI 27 默认 BuildKit，缺插件会直接报错）
 ENV DOCKER_BUILDKIT=0
 
-WORKDIR /app
 COPY --from=build /build/target/dockyard-server-1.0.0.jar app.jar
 
-# Secrets come exclusively from environment variables (prod profile); see
-# deploy/README.md. dockyard.jenkins.cred-key has no property default on
-# purpose.
-# 机密只来自环境变量（prod profile）；见 deploy/README.md。凭据主密钥
-# dockyard.jenkins.cred-key 特意不设属性默认值。
+# 机密只来自环境变量（prod profile）；见 deploy/README.md。凭据主密钥 dockyard.jenkins.cred-key 特意不设属性默认值。
 ENV JAVA_OPTS="-Xms256m -Xmx512m -XX:+UseG1GC -XX:MaxGCPauseMillis=200"
 ENV JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8"
 

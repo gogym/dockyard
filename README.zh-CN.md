@@ -176,10 +176,11 @@ server 使用占位机密会拒绝启动（`InsecureDefaultsChecker`），缺少
 3. 以 prod profile 与上述环境变量启动：
    `java -jar target/dockyard-server-1.0.0.jar --spring.profiles.active=prod`
 4. 构建前端：`cd dockyard-web && npm run build`，用 nginx 托管 `dockyard-web/dist` 并把 `/api`
-   反代到 `localhost:6703`（示例配置见 `deploy/nginx.conf`）。
+   反代到 `localhost:6703`（示例配置见 `deploy/dockyard-web/nginx.conf`）。
 
-偏好脚本？`deploy/build.sh`（Windows 用 `build.ps1`）+ `deploy/deploy.sh` 可自动化
-Docker Compose 部署路径——见[部署手册](docs/deployment.md)。
+偏好脚本？`deploy/build-and-push.sh` + `deploy/build-and-push-frontend.sh`（Windows
+用同名 `.ps1`）构建并推送镜像，再由 `deploy/deploy-from-registry.sh` 在服务器拉取运行
+——见[部署手册](docs/deployment.md)。
 
 ## 安全设计
 

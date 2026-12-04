@@ -190,10 +190,11 @@ and fails fast with a readable error when a variable is missing.
 3. Run with the prod profile and the environment variables above:
    `java -jar target/dockyard-server-1.0.0.jar --spring.profiles.active=prod`
 4. Build the web console: `cd dockyard-web && npm run build`, serve `dockyard-web/dist` with
-   nginx and proxy `/api` to `localhost:6703` (sample config in `deploy/nginx.conf`).
+   nginx and proxy `/api` to `localhost:6703` (sample config in `deploy/dockyard-web/nginx.conf`).
 
-Prefer scripts? `deploy/build.sh` (or `build.ps1` on Windows) + `deploy/deploy.sh`
-automate the Docker Compose path — see the [deployment guide](docs/deployment.md).
+Prefer scripts? `deploy/build-and-push.sh` + `deploy/build-and-push-frontend.sh`
+(`.ps1` twins on Windows) build & push images, then `deploy/deploy-from-registry.sh`
+pulls and runs them on the server — see the [deployment guide](docs/deployment.md).
 
 ## Security design
 
