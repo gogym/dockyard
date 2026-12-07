@@ -53,10 +53,16 @@
         <a-select
           v-model="form.serviceIds"
           multiple
+          allow-search
           :placeholder="t('deployList.servicesPlaceholder')"
         >
-          <a-option v-for="s in services" :key="s.id" :value="s.id">
-            {{ s.displayName || s.name }}
+          <a-option
+            v-for="s in services"
+            :key="s.id"
+            :value="s.id"
+            :label="serviceOptionLabel(s)"
+          >
+            {{ serviceOptionLabel(s) }}
           </a-option>
         </a-select>
       </a-form-item>
@@ -293,6 +299,15 @@
   /** 目标下拉的地址展示：平台本机记录无 SSH 信息，显示固定文案 */
   const serverHostLabel = (s: ServerItem): string =>
     s.isLocal ? t('deployList.localMachineHost') : s.host;
+
+  /**
+   * 服务选项文案：展示名与标识名（compose 服务名）不一致时一并给出，
+   * 这样 allow-search 按任一名都能命中，服务多时不必逐条翻找
+   */
+  const serviceOptionLabel = (s: ServiceItem): string =>
+    s.displayName && s.displayName !== s.name
+      ? `${s.displayName}（${s.name}）`
+      : s.name;
 
   /**
    * 可选部署目标：用途包含「部署」的服务器。

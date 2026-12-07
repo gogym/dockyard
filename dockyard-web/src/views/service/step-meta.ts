@@ -251,6 +251,9 @@ export const stepSummaryParts = (step: PipelineStep): SummaryPart[] => {
         ...(c.skipPull === true
           ? localized('serviceList.stepSummarySkipPull')
           : []),
+        ...(c.profileEnvFile === true
+          ? localized('serviceList.stepSummaryProfileEnvFile')
+          : []),
       ];
     case 'remote_script': {
       const commands = commandsOf(c);

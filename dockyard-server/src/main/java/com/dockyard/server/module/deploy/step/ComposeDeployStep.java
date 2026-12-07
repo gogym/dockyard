@@ -16,6 +16,11 @@ import org.springframework.stereotype.Component;
  * With skipPull=true the update action skips docker compose pull: the image was pushed straight to
  * the target server by image_transfer (bypassing the registry), so pull would fail with no such
  * version in the registry
+ * <p>
+ * With profileEnvFile=true and a non-blank profile, the step layers {@code .env.<profile>} on top of
+ * the base {@code .env} (Spring-style: profile overrides same-named keys, everything else is
+ * inherited). The overlay file must exist on the target server; a missing {@code .env.<profile>}
+ * aborts the step rather than silently falling back to the base config
  */
 @Component
 public class ComposeDeployStep extends AbstractStepExecutor {
@@ -34,7 +39,8 @@ public class ComposeDeployStep extends AbstractStepExecutor {
         StepConfig config = StepConfig.of(step.getConfig());
         String deployDir = resolvePath(config.strOrNull("deployDir"), ctx, "deploy directory");
         String svc = ctx.service().getName();
-        String prefix = buildCommandPrefix(ctx, deployDir);
+        boolean profileEnvFile = config.bool("profileEnvFile", false);
+        String prefix = buildCommandPrefix(ctx, deployDir, profileEnvFile);
         boolean skipPull = config.bool("skipPull", false);
         ensureDeployDir(ctx, deployDir);
         announceJvmOpts(ctx, sink);
@@ -78,13 +84,30 @@ public class ComposeDeployStep extends AbstractStepExecutor {
     }
 
     /**
-     * Builds the command prefix: cd deploy dir && source .env && inject profile/tag variables
+     * Builds the command prefix: cd deploy dir && source .env (plus the profile overlay when
+     * enabled) && inject profile/tag variables
+     * <p>
+     * When {@code profileEnvFile} is on and a profile is set, {@code .env.<profile>} is sourced after
+     * the base {@code .env} so its keys win (later source overrides earlier ones; both land in the
+     * shell env, which outranks compose's own {@code .env} for interpolation). The overlay is guarded
+     * by {@code test -f}: a missing file exits non-zero and fails the step instead of quietly running
+     * with only the base config. {@code checkedToken} above already restricts the profile to
+     * {@code [a-zA-Z0-9._-]+}, so it is safe to interpolate into the file name.
      */
-    private String buildCommandPrefix(StepContext ctx, String deployDir) {
+    private String buildCommandPrefix(StepContext ctx, String deployDir, boolean profileEnvFile) {
         CommandValidator.checkedToken(ctx.tag(), "image tag");
         CommandValidator.checkedToken(ctx.profile(), "profile");
+        boolean useProfileEnv = profileEnvFile && ctx.profile() != null && !ctx.profile().isBlank();
         StringBuilder sb = new StringBuilder("cd ").append(LocalShell.quote(deployDir))
-                .append(" && set -a && . ./.env && set +a");
+                .append(" && set -a && . ./.env");
+        if (useProfileEnv) {
+            String overlay = ".env." + ctx.profile();
+            sb.append(" && ( test -f ./").append(overlay)
+                    .append(" || { echo 'profile env file ./").append(overlay)
+                    .append(" not found on target server'; exit 43; } )")
+                    .append(" && . ./").append(overlay);
+        }
+        sb.append(" && set +a");
         if (ctx.profile() != null && !ctx.profile().isBlank()) {
             sb.append(" && export SPRING_PROFILES_ACTIVE=").append(ctx.profile());
         }

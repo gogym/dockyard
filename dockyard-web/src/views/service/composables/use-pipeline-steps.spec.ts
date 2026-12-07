@@ -36,6 +36,10 @@ describe('defaultConfig', () => {
     expect(defaultConfig('compose_deploy', { deployDir: '/opt/app' }).deployDir).toBe('/opt/app');
   });
 
+  it('compose_deploy 默认关闭 profile 环境文件叠加', () => {
+    expect(defaultConfig('compose_deploy').profileEnvFile).toBe(false);
+  });
+
   it('script 默认本机执行', () => {
     expect(defaultConfig('script').where).toBe('local');
   });
@@ -225,6 +229,17 @@ describe('normalizeSteps', () => {
 
     const [cd] = normalizeSteps([step('compose_deploy', { deployDir: '/d' })]);
     expect(cd.config.skipPull).toBe(false);
+    expect(cd.config.profileEnvFile).toBe(false);
+
+    // 显式开启时保持 true，非布尔（旧数据/脏值）归一化为 false
+    const [on] = normalizeSteps([
+      step('compose_deploy', { deployDir: '/d', profileEnvFile: true }),
+    ]);
+    expect(on.config.profileEnvFile).toBe(true);
+    const [dirty] = normalizeSteps([
+      step('compose_deploy', { deployDir: '/d', profileEnvFile: 'yes' }),
+    ]);
+    expect(dirty.config.profileEnvFile).toBe(false);
   });
 });
 
@@ -268,6 +283,14 @@ describe('toEditSteps（后端态 → 编辑态）', () => {
     const [tr] = toEditSteps([step('image_transfer', { imageName: 'img' })]);
     expect(tr.config.transport).toBe('sftp');
     expect(tr.config.compress).toBe(true);
+  });
+
+  it('compose_deploy：profileEnvFile 布尔归一化回显', () => {
+    const [on] = toEditSteps([step('compose_deploy', { profileEnvFile: true })]);
+    expect(on.config.profileEnvFile).toBe(true);
+
+    const [legacy] = toEditSteps([step('compose_deploy', { deployDir: '/d' })]);
+    expect(legacy.config.profileEnvFile).toBe(false);
   });
 });
 

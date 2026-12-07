@@ -82,6 +82,7 @@ export default {
   'serviceList.stepSummaryCommands': '{count} command(s)',
   'serviceList.stepSummaryToolchains': '{count} toolchain(s)',
   'serviceList.stepSummarySkipPull': 'skip pull',
+  'serviceList.stepSummaryProfileEnvFile': 'profile env file',
   'serviceList.stepSummaryDefaultDir': 'default directory',
   'serviceList.template_standard': 'Standard Release',
   'serviceList.template_standardDesc':
@@ -160,6 +161,9 @@ export default {
   'serviceList.stepSkipPull': 'Skip image pull',
   'serviceList.stepSkipPullHint':
     'Enable when the image is delivered by the image transfer step, otherwise compose pull fails for a version missing in the registry',
+  'serviceList.stepProfileEnvFile': 'Layer Profile Env File',
+  'serviceList.stepProfileEnvFileHint':
+    'When enabled and a Profile is set at deploy time, .env is loaded first and then .env.<profile> overrides same-named keys (Spring-style layering, profile wins); the deploy fails if the matching .env.<profile> file is missing on the target server',
   'serviceList.stepLoginScope': 'Login Scope',
   'serviceList.stepLoginScopeHint': 'Private registry: pick "build host only" to push, "target server only" to pull, or both',
   'serviceList.stepLoginScopeLocal': 'Build host only',

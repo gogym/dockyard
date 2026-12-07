@@ -986,11 +986,48 @@
     openLogs(task);
   };
 
+  /**
+   * 候选项加载：三个接口各自容错。
+   * 早期用 Promise.all 聚合，任一接口失败（如权限不足、服务/环境接口异常）会把三个下拉一起置空，
+   * 用户看到的是「服务凭空消失」而不是哪一步出错；现按结果分别落库，失败项保持原值不动
+   */
+  let optionsLoading = false;
+
+  const loadOptions = async () => {
+    // 页面挂载与打开弹窗共用本函数，重叠时丢弃后一次请求，避免旧响应覆盖新响应
+    if (optionsLoading) {
+      return;
+    }
+    optionsLoading = true;
+    try {
+      const [serverRes, serviceRes, envRes] = await Promise.allSettled([
+        pageServers({ pageNum: 1, pageSize: 100, status: 1 }),
+        listEnabledServices(),
+        listEnvs(),
+      ]);
+      // 含平台本机内置记录：目标=本机时后端免 SSH 直接执行（构建/部署/预检均支持）
+      if (serverRes.status === 'fulfilled') {
+        servers.value = serverRes.value.data?.list || [];
+      }
+      if (serviceRes.status === 'fulfilled') {
+        services.value = serviceRes.value.data || [];
+      }
+      if (envRes.status === 'fulfilled') {
+        envOptions.value = envRes.value.data || [];
+      }
+      // rejection 不额外提示：请求层已按接口统一提示过
+    } finally {
+      optionsLoading = false;
+    }
+  };
+
   // ---------- 发起部署（表单、预检与生产二次确认见 CreateDeployModal） ----------
   const createVisible = ref(false);
 
   const openCreateModal = () => {
     createVisible.value = true;
+    // 打开弹窗时重拉一次候选：在服务管理里新增/启用服务后回到本页，无需刷新浏览器即可看到新条目
+    loadOptions();
   };
 
   /** 部署任务创建成功：刷新列表，并自动打开第一个任务的日志 */
@@ -1277,22 +1314,6 @@
       scheduleCancelRecheck();
     } catch {
       cancelingIds.value.delete(key);
-      // 请求层已统一提示
-    }
-  };
-
-  const loadOptions = async () => {
-    try {
-      const [serverRes, serviceRes, envRes] = await Promise.all([
-        pageServers({ pageNum: 1, pageSize: 100, status: 1 }),
-        listEnabledServices(),
-        listEnvs(),
-      ]);
-      // 含平台本机内置记录：目标=本机时后端免 SSH 直接执行（构建/部署/预检均支持）
-      servers.value = serverRes.data?.list || [];
-      services.value = serviceRes.data || [];
-      envOptions.value = envRes.data || [];
-    } catch {
       // 请求层已统一提示
     }
   };

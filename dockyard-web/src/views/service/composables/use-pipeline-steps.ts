@@ -66,7 +66,11 @@ export const defaultConfig = (
     case 'image_transfer':
       return { imageName: '', transport: 'sftp', compress: true };
     case 'compose_deploy':
-      return { deployDir: opts.deployDir || '', skipPull: false };
+      return {
+        deployDir: opts.deployDir || '',
+        skipPull: false,
+        profileEnvFile: false,
+      };
     case 'health_check':
       return {
         url: '',
@@ -333,6 +337,7 @@ export const normalizeSteps = (steps: PipelineStep[]): PipelineStep[] =>
     }
     if (step.type === 'compose_deploy') {
       config.skipPull = config.skipPull === true;
+      config.profileEnvFile = config.profileEnvFile === true;
     }
     // 凭据引用：空值不下发，避免后端误判为引用
     if (!config.credential) {
@@ -436,6 +441,7 @@ export const toEditSteps = (steps: PipelineStep[]): PipelineStep[] =>
     }
     if (step.type === 'compose_deploy') {
       config.skipPull = config.skipPull === true;
+      config.profileEnvFile = config.profileEnvFile === true;
     }
     if (step.type === 'docker_run') {
       const command = Array.isArray(config.command)

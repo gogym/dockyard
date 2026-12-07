@@ -132,7 +132,7 @@ export default {
   'deployList.cancel': '取消',
   'deployList.rollback': '回滚',
   'deployList.services': '部署服务（可多选）',
-  'deployList.servicesPlaceholder': '选择要部署的服务',
+  'deployList.servicesPlaceholder': '选择要部署的服务，可输入名称搜索',
   'deployList.servicesRequired': '请选择至少一个服务',
   'deployList.serverRequired': '请选择服务器',
   'deployList.deployTag': '版本标签',

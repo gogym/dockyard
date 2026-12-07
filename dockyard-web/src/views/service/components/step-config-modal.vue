@@ -520,6 +520,12 @@
         >
           <a-switch v-model="cs.config.skipPull" />
         </a-form-item>
+        <a-form-item
+          :label="t('serviceList.stepProfileEnvFile')"
+          :help="t('serviceList.stepProfileEnvFileHint')"
+        >
+          <a-switch v-model="cs.config.profileEnvFile" />
+        </a-form-item>
       </template>
 
       <template v-else-if="cs.type === 'health_check'">

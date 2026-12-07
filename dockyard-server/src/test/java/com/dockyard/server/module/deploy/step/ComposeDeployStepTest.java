@@ -90,6 +90,14 @@ class ComposeDeployStepTest {
         return def;
     }
 
+    private PipelineStepDef buildStepProfileEnvFile() {
+        PipelineStepDef def = new PipelineStepDef();
+        def.setType("compose_deploy");
+        def.setName("compose deploy");
+        def.setConfig(Map.of("deployDir", DEPLOY_DIR, "profileEnvFile", true));
+        return def;
+    }
+
     @Test
     void updateShouldComposeFullCommandChain() throws Exception {
         when(remoteRunner.run(anyString(), any())).thenReturn(0);
@@ -198,5 +206,58 @@ class ComposeDeployStepTest {
         // JVM opts of existing tasks may predate the request-DTO charset tightening; execution time must still block concatenation injection
         assertThrows(IllegalArgumentException.class, () -> step.execute(
                 buildContext("update", null, "latest", null, "-Xmx1g; shutdown"), buildStep(), sink));
+    }
+
+    @Test
+    void profileEnvFileEnabledShouldLayerProfileOverlay() throws Exception {
+        // profileEnvFile=true + profile=test: base .env is sourced, then .env.test is guarded by test -f
+        // and sourced on top so profile keys win (Spring-style layering)
+        when(remoteRunner.run(anyString(), any())).thenReturn(0);
+
+        step.execute(buildContext("update", "GATEWAY_IMAGE_TAG", "latest", "test"), buildStepProfileEnvFile(), sink);
+
+        ArgumentCaptor<String> commandCaptor = ArgumentCaptor.forClass(String.class);
+        verify(remoteRunner, times(4)).run(commandCaptor.capture(), any());
+        String stopCommand = commandCaptor.getAllValues().get(1);
+        assertTrue(stopCommand.contains("set -a && . ./.env"), stopCommand);
+        assertTrue(stopCommand.contains("test -f ./.env.test"), stopCommand);
+        assertTrue(stopCommand.contains("exit 43"), stopCommand);
+        assertTrue(stopCommand.contains("&& . ./.env.test && set +a"), stopCommand);
+        assertTrue(stopCommand.contains("export SPRING_PROFILES_ACTIVE=test"), stopCommand);
+    }
+
+    @Test
+    void profileEnvFileDisabledShouldNotReferenceOverlay() throws Exception {
+        // Default (profileEnvFile unset) must keep the legacy behavior: only .env, no .env.test reference
+        when(remoteRunner.run(anyString(), any())).thenReturn(0);
+
+        step.execute(buildContext("update", "GATEWAY_IMAGE_TAG", "latest", "test"), buildStep(), sink);
+
+        ArgumentCaptor<String> commandCaptor = ArgumentCaptor.forClass(String.class);
+        verify(remoteRunner, times(4)).run(commandCaptor.capture(), any());
+        String stopCommand = commandCaptor.getAllValues().get(1);
+        assertTrue(stopCommand.contains("set -a && . ./.env && set +a"), stopCommand);
+        assertTrue(!stopCommand.contains(".env.test"), stopCommand);
+    }
+
+    @Test
+    void missingProfileEnvFileShouldFailStep() throws Exception {
+        // The strict guard lives inside the composed command; a non-zero exit from the runner
+        // (test -f fails -> exit 43) must abort the step rather than fall back to the base config
+        when(remoteRunner.run(anyString(), any()))
+                .thenReturn(0)   // test -d precheck
+                .thenReturn(43); // stop command aborts because .env.test is missing
+
+        assertThrows(IllegalStateException.class, () -> step.execute(
+                buildContext("update", "GATEWAY_IMAGE_TAG", "latest", "test"), buildStepProfileEnvFile(), sink));
+    }
+
+    @Test
+    void illegalProfileShouldBeRejectedBeforeLayering() throws Exception {
+        // A profile with path-traversal chars must be rejected before it is interpolated into the file name
+        when(remoteRunner.run(anyString(), any())).thenReturn(0);
+
+        assertThrows(IllegalArgumentException.class, () -> step.execute(
+                buildContext("update", null, "latest", "test/../../etc"), buildStepProfileEnvFile(), sink));
     }
 }

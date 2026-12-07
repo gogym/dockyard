@@ -137,7 +137,8 @@ export default {
   'deployList.cancel': 'Cancel',
   'deployList.rollback': 'Rollback',
   'deployList.services': 'Services (multiple)',
-  'deployList.servicesPlaceholder': 'Select services to deploy',
+  'deployList.servicesPlaceholder':
+    'Select services to deploy, searchable by name',
   'deployList.servicesRequired': 'Please select at least one service',
   'deployList.serverRequired': 'Please select a server',
   'deployList.deployTag': 'Deploy Tag',
