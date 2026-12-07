@@ -10,6 +10,9 @@ import {
   toEditSteps,
   validateDeployFilePath,
   validateStep,
+  validateStepName,
+  validateStepNames,
+  STEP_NAME_MAX_LENGTH,
   type TranslateFunction,
 } from './use-pipeline-steps';
 
@@ -128,7 +131,49 @@ describe('validateStep', () => {
   });
 });
 
+describe('validateStepName', () => {
+  const named = (name: string): PipelineStep =>
+    step('docker_build', { contextDir: '.', imageName: 'img' }, { name });
+
+  it('空名称必填', () => {
+    expect(validateStepName(named('  '), [], t)).toBe(
+      'serviceList.stepNameRequired'
+    );
+  });
+
+  it('超过 64 字拦截', () => {
+    expect(
+      validateStepName(named('a'.repeat(STEP_NAME_MAX_LENGTH + 1)), [], t)
+    ).toBe('serviceList.stepNameTooLong');
+  });
+
+  it('同一编排内不可重名，比对自身时忽略', () => {
+    const a = named('构建镜像');
+    const b = named('构建镜像');
+    expect(validateStepName(a, [a, b], t)).toBe('serviceList.stepNameDuplicate');
+    expect(validateStepName(a, [a], t)).toBeNull();
+    expect(validateStepName(a, [a, named('构建镜像-preview')], t)).toBeNull();
+  });
+
+  it('validateStepNames 返回首个问题步骤的下标与文案', () => {
+    const ok = named('拉取源码');
+    const bad = named('拉取源码');
+    expect(validateStepNames([ok], t)).toBeNull();
+    expect(validateStepNames([ok, bad], t)).toEqual({
+      index: 1,
+      message: 'serviceList.stepNameDuplicate',
+    });
+  });
+});
+
 describe('normalizeSteps', () => {
+  it('名称去首尾空格', () => {
+    const [out] = normalizeSteps([
+      step('script', { commandsText: 'x' }, { name: ' 构建镜像 ' }),
+    ]);
+    expect(out.name).toBe('构建镜像');
+  });
+
   it('script：commandsText → commands 数组，默认 where=local', () => {
     const [out] = normalizeSteps([
       step('script', { commandsText: ' echo a \n\necho b\n' }),

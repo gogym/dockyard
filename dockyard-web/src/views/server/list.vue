@@ -1392,27 +1392,12 @@
     }
   };
 
-  // 抽屉内测试连接：编辑且未重填凭据时按已存凭据测试，否则按表单参数测试
+  /**
+   * 抽屉内测试连接：一律按表单当前值测，凭据留空时由后端按 id 取回已存凭据。
+   * 旧实现在编辑且凭据留空时改走 testSsh(id)，host/端口/用户名/认证方式全部退回库里的旧值，
+   * 改了用户名却测出旧用户的结果，绿灯红灯都不作数
+   */
   const onTestConnection = async () => {
-    if (isEdit.value && !form.credential) {
-      if (!editingId.value) {
-        return;
-      }
-      testingForm.value = true;
-      try {
-        const res = await testSsh(editingId.value);
-        if (res.data?.success) {
-          Message.success(t('serverList.testSuccess'));
-        } else {
-          Message.error(t('serverList.testFailed'));
-        }
-      } catch {
-        // 请求层已统一提示
-      } finally {
-        testingForm.value = false;
-      }
-      return;
-    }
     const errors = await formRef.value?.validate([
       'host',
       'sshPort',
@@ -1422,9 +1407,14 @@
     if (errors) {
       return;
     }
+    // 凭据留空要靠 id 回退，编辑态拿不到 id 属于状态异常，宁可不测也不测错的
+    if (isEdit.value && !editingId.value) {
+      return;
+    }
     testingForm.value = true;
     try {
       const res = await testSshByParams({
+        id: editingId.value || undefined,
         host: form.host,
         sshPort: form.sshPort,
         sshUser: form.sshUser,

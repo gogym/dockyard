@@ -418,6 +418,7 @@
     normalizeSteps,
     toEditSteps,
     validateStep,
+    validateStepNames,
   } from '../composables/use-pipeline-steps';
 
   const props = defineProps<{
@@ -870,6 +871,16 @@
       }
     }
     // 部署文件校验（路径/重复/内容）已由各步骤的 validateStep 完成
+    // 步骤名称：弹窗确认时已校验，但配置实时写回且取消不回滚，故保存前再整体校一次（空名/重名）
+    const nameError = validateStepNames(form.pipelineSteps, t);
+    if (nameError) {
+      selectedStepIndex.value = nameError.index;
+      Message.error(
+        t('serviceList.stepValidationError', { index: nameError.index + 1 }) +
+          nameError.message
+      );
+      return;
+    }
     // 构建类步骤必须显式选择构建机（平台本机内置记录也是显式选项，不再隐式回退）
     if (builderMissing.value) {
       Message.error(t('serviceList.buildServerMissingInline'));

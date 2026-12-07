@@ -143,6 +143,13 @@ export default {
     '指定后本次部署拉取该分支/标签源码构建，不影响服务默认配置',
   'deployList.branchPlaceholder': '默认分支 / 选择或输入分支、标签',
   'deployList.profile': 'Profile（可选）',
+  'deployList.profileHint':
+    "选中后 Compose 部署会先加载 .env 再叠加 .env.<profile>，并作为步骤条件里的 {'$'}{'{'}PROFILE{'}'} 变量；候选来自服务的环境配置与下发的环境文件，留空沿用服务器现有配置",
+  'deployList.profilePlaceholder': '选择环境 Profile，也可直接输入',
+  'deployList.profileGroupEnvConfig': '服务环境配置',
+  'deployList.profileGroupFiles': '服务下发的环境文件',
+  'deployList.profileInvalid':
+    'Profile 只能包含字母、数字、点、下划线和连字符，最长 32 个字符',
   'deployList.jvmOpts': 'JVM 参数（可选）',
   'deployList.createSuccess': '已创建 {count} 个部署任务',
   'deployList.prodConfirmTitle': '生产部署确认',

@@ -33,6 +33,14 @@ export default {
   'serviceList.addStep': '添加步骤…',
   'serviceList.stepUnnamed': '未命名步骤',
   'serviceList.stepEditTitle': '编辑步骤',
+  'serviceList.stepName': '步骤名称',
+  'serviceList.stepNamePh': '如：构建镜像（preview）',
+  'serviceList.stepNameHint':
+    '展示在编排列表与部署日志，用于区分同类型的多套环境步骤；最长 64 字，同一编排内不可重名',
+  'serviceList.stepNameRequired': '请填写步骤名称',
+  'serviceList.stepNameTooLong': '步骤名称最长 {max} 个字符',
+  'serviceList.stepNameDuplicate':
+    '步骤名称“{name}”已被其它步骤使用，请改一个能区分的名字',
   'serviceList.stepTypeInvalid': '未知步骤类型',
   'serviceList.stepFieldRequired': '请填写 {field}',
   'serviceList.stepValidationError': '步骤 {index} 校验失败：',
@@ -365,6 +373,10 @@ export default {
   'serviceList.stepContinueOnErrorHint': '步骤失败时记录后继续执行后续步骤，不终止流水线',
   'serviceList.stepManualConfirm': '人工确认卡点',
   'serviceList.stepManualConfirmHint': '执行到该步骤时任务暂停，审批通过后从该步继续',
+  // 编排列表上的标记徽标（悬停看完整说明，条件徽标悬停看表达式）
+  'serviceList.stepFlagCondition': '条件',
+  'serviceList.stepFlagManual': '卡点',
+  'serviceList.stepFlagContinue': '容错',
   'serviceList.stepTimeout': '单次超时（秒）',
   'serviceList.stepTimeoutHint': '步骤单次尝试的最长执行时间（10~7200），超时中断命令按失败计；留空不限',
   'serviceList.stepRetryCount': '失败重试次数',

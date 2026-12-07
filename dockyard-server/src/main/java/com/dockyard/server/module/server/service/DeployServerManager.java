@@ -215,6 +215,10 @@ public class DeployServerManager {
 
     /**
      * SSH connectivity test (tests directly from parameters, nothing persisted; used by the add/edit drawer)
+     * <p>
+     * Host/port/user/authType always come from the request: the drawer must test what the user is looking at.
+     * Only the credential may fall back to the saved record, because the edit drawer deliberately does not
+     * re-display it
      */
     public boolean testSshByParams(ServerTestReq req) {
         DeployServer server = new DeployServer();
@@ -222,7 +226,41 @@ public class DeployServerManager {
         server.setSshPort(req.getSshPort());
         server.setSshUser(req.getSshUser());
         server.setAuthType(req.getAuthType());
-        return sshExecutor.testConnection(server, req.getCredential());
+        return sshExecutor.testConnection(server, resolveTestCredential(req));
+    }
+
+    /**
+     * Credential for {@link #testSshByParams}: the request value when present, otherwise the stored one of
+     * {@link ServerTestReq#getId()} (blank and the masked echo both mean "unchanged", same convention as
+     * {@link #save}). Rejects what cannot be tested honestly instead of falling back to the whole saved record:
+     * that shortcut made a test pass against the old host/port/user and, worse, fail for reasons unrelated to
+     * the values being tested
+     */
+    private String resolveTestCredential(ServerTestReq req) {
+        String credential = req.getCredential();
+        boolean reuseStored = !StringUtils.hasText(credential) || CredentialCipher.isMasked(credential);
+        if (!reuseStored) {
+            return credential;
+        }
+        if (req.getId() == null) {
+            throw new IllegalArgumentException("Credential must not be empty");
+        }
+        DeployServer stored = requireServer(req.getId());
+        if (isLocal(stored)) {
+            throw new IllegalArgumentException("The platform host is not accessed over SSH; no connectivity test needed");
+        }
+        // The stored credential belongs to one auth type. Testing a switched type with the old secret reports
+        // "connection failed" for a key that was never offered, sending the user to debug the wrong thing
+        String storedAuthType = StringUtils.hasText(stored.getAuthType()) ? stored.getAuthType() : "password";
+        if (!storedAuthType.equals(req.getAuthType())) {
+            throw new IllegalArgumentException("Auth type changed from " + storedAuthType + " to " + req.getAuthType()
+                    + "; the stored credential does not apply, re-enter it to test the new auth type");
+        }
+        String plainCredential = credentialCipher.decrypt(stored.getCredential());
+        if (plainCredential == null) {
+            throw new IllegalStateException("Credential decryption failed; re-enter the credential");
+        }
+        return plainCredential;
     }
 
     /**

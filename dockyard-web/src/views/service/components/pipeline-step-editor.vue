@@ -48,6 +48,28 @@
                 )
               }}
             </a-tag>
+            <!-- 标记徽标：条件执行（悬停看表达式）/ 人工确认卡点 / 失败容忍 -->
+            <a-tooltip v-if="step.condition" :content="step.condition">
+              <a-tag size="small" color="orange" class="step-flag">
+                {{ t('serviceList.stepFlagCondition') }}
+              </a-tag>
+            </a-tooltip>
+            <a-tooltip
+              v-if="step.manualConfirm"
+              :content="t('serviceList.stepManualConfirmHint')"
+            >
+              <a-tag size="small" color="purple" class="step-flag">
+                {{ t('serviceList.stepFlagManual') }}
+              </a-tag>
+            </a-tooltip>
+            <a-tooltip
+              v-if="step.continueOnError"
+              :content="t('serviceList.stepContinueOnErrorHint')"
+            >
+              <a-tag size="small" color="gray" class="step-flag">
+                {{ t('serviceList.stepFlagContinue') }}
+              </a-tag>
+            </a-tooltip>
           </div>
           <div class="step-sub">
             <a-tag
@@ -219,6 +241,7 @@
     <StepConfigModal
       v-model:visible="stepModalVisible"
       :step="currentStep"
+      :steps="steps"
       :step-index="selectedIndex"
       :credential-options="credentials"
       :host-toolchain-options="hostToolchainOptions"
@@ -369,7 +392,7 @@
     }
   };
 
-  /** 复制步骤：插入到原步骤之后，名称自动去重，配置深拷贝 */
+  /** 复制步骤：插入到原步骤之后，名称自动去重，配置深拷贝，随后弹窗供改名与调参 */
   const duplicateStep = (idx: number) => {
     const source = props.steps[idx];
     if (!source) {
@@ -392,6 +415,9 @@
       manualConfirm: source.manualConfirm,
     });
     emit('update:steps', next);
+    // 副本默认就是要改的那一份：直接选中并打开配置弹窗，改名与改条件一次完成
+    selectedIndex.value = idx + 1;
+    stepModalVisible.value = true;
   };
 
   // ==================== 模板库 / 我的模板 / 必填项补全 ====================

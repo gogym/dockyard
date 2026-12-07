@@ -151,6 +151,13 @@ export default {
   'deployList.branchPlaceholder':
     'Default branch / select or type a branch, tag',
   'deployList.profile': 'Profile (optional)',
+  'deployList.profileHint':
+    "When selected, Compose loads .env first and then overlays .env.<profile>, and it is also the {'$'}{'{'}PROFILE{'}'} variable in step conditions. Candidates come from the service environment config and its delivered env files; leave empty to keep the server's current config",
+  'deployList.profilePlaceholder': 'Select a profile, or type your own',
+  'deployList.profileGroupEnvConfig': 'Service environment config',
+  'deployList.profileGroupFiles': 'Delivered env files',
+  'deployList.profileInvalid':
+    'Profile allows only letters, digits, dot, underscore and hyphen, at most 32 characters',
   'deployList.jvmOpts': 'JVM Options (optional)',
   'deployList.createSuccess': '{count} deploy tasks created',
   'deployList.prodConfirmTitle': 'Production Deploy Confirmation',

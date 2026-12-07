@@ -34,6 +34,14 @@ export default {
   'serviceList.addStep': 'Add step...',
   'serviceList.stepUnnamed': 'Unnamed step',
   'serviceList.stepEditTitle': 'Edit Step',
+  'serviceList.stepName': 'Step Name',
+  'serviceList.stepNamePh': 'e.g. Docker Build (preview)',
+  'serviceList.stepNameHint':
+    'Shown in the step list and the deploy log to tell same-type steps for different environments apart; up to 64 characters and unique within one pipeline',
+  'serviceList.stepNameRequired': 'Please enter a step name',
+  'serviceList.stepNameTooLong': 'Step name is limited to {max} characters',
+  'serviceList.stepNameDuplicate':
+    'The step name "{name}" is already used by another step; pick a distinguishable name',
   'serviceList.stepTypeInvalid': 'Unknown step type',
   'serviceList.stepFieldRequired': 'Please fill in {field}',
   'serviceList.stepValidationError': 'Step {index} validation failed: ',
@@ -381,6 +389,10 @@ export default {
   'serviceList.stepContinueOnErrorHint': 'Record the failure and keep running remaining steps instead of aborting the pipeline',
   'serviceList.stepManualConfirm': 'Manual approval gate',
   'serviceList.stepManualConfirmHint': 'Task pauses at this step and resumes from here after approval',
+  // Badges on the step list (hover for the full note; the condition badge shows the expression)
+  'serviceList.stepFlagCondition': 'cond',
+  'serviceList.stepFlagManual': 'gate',
+  'serviceList.stepFlagContinue': 'lenient',
   'serviceList.stepTimeout': 'Per-attempt Timeout (s)',
   'serviceList.stepTimeoutHint':
     'Max execution time per attempt (10~7200); on timeout the command is aborted and the attempt counts as failed; empty = unlimited',

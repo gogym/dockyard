@@ -18,6 +18,13 @@ public class ServerTestReq implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Saved server id, sent by the edit drawer. It is used for one thing only: resolving the stored
+     * credential when {@link #credential} is left blank (see {@link #credential}). Connection parameters
+     * are never read from the record, so a test always probes what is currently on screen.
+     */
+    private Long id;
+
     @NotBlank(message = "Server address must not be empty")
     @Size(max = 128, message = "Server address must be at most 128 characters")
     private String host;
@@ -38,8 +45,11 @@ public class ServerTestReq implements Serializable {
     private String authType;
 
     /**
-     * Credential plaintext (password or private key content).
+     * Credential plaintext (password or private key content). Blank means "reuse the stored credential of
+     * {@link #id}", the edit drawer's "leave empty to keep the current credential" convention - the field is
+     * never re-displayed there, so a mandatory credential would either block the test or push callers to
+     * test the saved record instead, silently ignoring a freshly typed host/port/user. Validated in the
+     * service rather than here because blank is legal only together with an id.
      */
-    @NotBlank(message = "Credential must not be empty")
     private String credential;
 }

@@ -109,6 +109,34 @@ public class DeployTaskManager {
     /** Shell-flavor probe clause: uname -s does not exist on Windows (cmd/PowerShell), degrades to unknown */
     private static final String OS_PROBE_CLAUSE = "echo os=$(uname -s 2>/dev/null || echo unknown)";
 
+    /**
+     * Docker probe clause, split into three keys so that "not installed" and "the daemon is unreachable" stop
+     * collapsing into one line (the old single {@code docker version --format ... 2>/dev/null || echo missing}
+     * threw away the only useful clue, so a socket-permission problem read as "Docker is not installed"):
+     * <ul>
+     *   <li>{@code docker_cli} - presence of the CLI ({@code docker --version} never contacts the daemon)</li>
+     *   <li>{@code docker} - engine version; the key stays absent when the daemon is unreachable</li>
+     *   <li>{@code docker_err} - first stderr line of {@code docker info}, the clue separating socket permission
+     *       from a stopped daemon. It is also emitted when the daemon is healthy but printing warnings
+     *       (e.g. bridge-nf-call-iptables), hence it is only read when {@code docker} is missing</li>
+     * </ul>
+     * Values are prefixed with sed instead of {@code echo $v}: sed leaves the message verbatim, while an
+     * unquoted substitution would undergo word splitting and globbing. Package-private so tests can pin the
+     * no-double-quote invariant required by {@link #buildPreflightCommand}
+     */
+    static final String DOCKER_PROBE_CLAUSE = String.join("; ",
+            "echo docker_cli=$(docker --version >/dev/null 2>&1 && echo ok || echo missing)",
+            "docker version --format '{{.Server.Version}}' 2>/dev/null | sed 's/^/docker=/'",
+            "docker info 2>&1 >/dev/null | head -n 1 | sed 's/^/docker_err=/'; true");
+
+    /**
+     * Compose probe clause: version on stdout, the failure reason on stderr (the plugin being absent and the
+     * CLI being absent look identical otherwise)
+     */
+    static final String COMPOSE_PROBE_CLAUSE = String.join("; ",
+            "docker compose version --short 2>/dev/null | sed 's/^/compose=/'",
+            "docker compose version 2>&1 >/dev/null | head -n 1 | sed 's/^/compose_err=/'; true");
+
     /** SSE replay per-request line cap: long task logs can reach tens of thousands of lines; replaying all at once stuffs the whole log into one response */
     private static final int SSE_REPLAY_LIMIT = 2000;
 
@@ -1300,14 +1328,18 @@ public class DeployTaskManager {
         items.add(preflightItem(local ? "localExec" : "ssh", null, local ? "Local execution" : "SSH connection", execOk, execMsg));
 
         if (execOk) {
-            String docker = remote.getOrDefault("docker", "");
-            boolean dockerOk = !docker.isBlank() && !"missing".equals(docker);
-            items.add(preflightItem("docker", null, "Docker", dockerOk,
-                    dockerOk ? "Version " + docker : "Not installed or daemon unavailable"));
-            String compose = remote.getOrDefault("compose", "");
-            boolean composeOk = !compose.isBlank() && !"missing".equals(compose);
-            items.add(preflightItem("compose", null, "Docker Compose", composeOk,
-                    composeOk ? "Version " + compose : "compose plugin not installed"));
+            // The identity the probe ran as decides the wording: a socket-permission failure is fixed by adding
+            // that user to the docker group, and the platform host has no SSH user to name
+            String runUser = local ? null : server.getSshUser();
+            String dockerCli = remote.getOrDefault("docker_cli", "");
+            String docker = remote.getOrDefault("docker", "").trim();
+            boolean dockerOk = !docker.isEmpty() && !"missing".equals(docker);
+            items.add(preflightItem("docker", null, "Docker", dockerOk, dockerOk ? "Version " + docker
+                    : dockerDownMessage(dockerCli, remote.get("docker_err"), runUser)));
+            String compose = remote.getOrDefault("compose", "").trim();
+            boolean composeOk = !compose.isEmpty() && !"missing".equals(compose);
+            items.add(preflightItem("compose", null, "Docker Compose", composeOk, composeOk ? "Version " + compose
+                    : composeDownMessage(remote.get("compose_err"), dockerCli)));
         }
 
         // Probe sessions for dedicated build machines: one unreachable machine only fails its own probe items,
@@ -1750,8 +1782,8 @@ public class DeployTaskManager {
         // Collect the executor's shell flavor first: a Windows drive-letter path on a Linux machine cannot be
         // judged from the path alone
         cmd.append(OS_PROBE_CLAUSE);
-        cmd.append("; echo docker=$(docker version --format '{{.Server.Version}}' 2>/dev/null || echo missing)");
-        cmd.append("; echo compose=$(docker compose version --short 2>/dev/null || echo missing)");
+        cmd.append("; ").append(DOCKER_PROBE_CLAUSE);
+        cmd.append("; ").append(COMPOSE_PROBE_CLAUSE);
         for (DeployService service : services) {
             String dir = service.getDeployDir();
             String name = service.getName();
@@ -1783,6 +1815,67 @@ public class DeployTaskManager {
             }
         }
         return cmd.toString();
+    }
+
+    /**
+     * Docker item wording for "the engine did not answer", told apart from the clues {@link #DOCKER_PROBE_CLAUSE}
+     * collects. The fixes genuinely differ — socket permission, a stopped daemon, rootless Docker and a missing
+     * CLI — while the old single "Not installed or daemon unavailable" line sent users to install Docker again on
+     * a machine that already had it
+     *
+     * @param cliState  {@code docker_cli} value: ok / missing (blank = the key never arrived, treated as unknown)
+     * @param errLine   first stderr line of {@code docker info}; null/blank when nothing was captured
+     * @param runUser   SSH user the platform connects with, null for the platform host
+     */
+    static String dockerDownMessage(String cliState, String errLine, String runUser) {
+        String err = errLine == null ? "" : errLine.trim();
+        boolean named = runUser != null && !runUser.isBlank();
+        String who = named ? "SSH user " + runUser : "the run user";
+        if ("missing".equals(cliState)) {
+            return "Docker CLI not found for " + who
+                    + " (not installed, or the non-interactive SSH shell's PATH excludes it)";
+        }
+        if (err.isEmpty()) {
+            return "Docker CLI works but the daemon did not answer (docker info produced no error text)";
+        }
+        String lower = err.toLowerCase();
+        if (lower.contains("permission denied")) {
+            // The usual cause when the CLI runs and only the engine is out of reach: /var/run/docker.sock
+            // belongs to root:docker, and group changes need a new session (preflight opens one per run)
+            return "Docker daemon unreachable: " + who + " cannot open /var/run/docker.sock (it belongs to root:docker); "
+                    + "run sudo usermod -aG docker " + (named ? runUser : "<ssh user>")
+                    + " and re-run the check - preflight opens a fresh SSH session every time, so the platform needs no restart";
+        }
+        if (lower.contains("cannot connect") || lower.contains("is the docker daemon running")) {
+            return "Docker daemon is not running or listens elsewhere: " + err
+                    + "; start it with systemctl start docker, and for rootless Docker the non-interactive SSH"
+                    + " channel needs DOCKER_HOST in ~/.ssh/environment (bashrc is skipped there)";
+        }
+        return "Docker daemon unreachable: " + err;
+    }
+
+    /**
+     * Docker Compose item wording for the missing case: an absent plugin and an absent CLI used to print the
+     * same line, and the real message was thrown away by {@code 2>/dev/null}
+     *
+     * @param errLine  first stderr line of {@code docker compose version}
+     * @param cliState {@code docker_cli} value, so a missing CLI is not blamed on the plugin
+     */
+    static String composeDownMessage(String errLine, String cliState) {
+        String err = errLine == null ? "" : errLine.trim();
+        if ("missing".equals(cliState)) {
+            return "Docker CLI not found, so the compose plugin cannot run either";
+        }
+        if (err.isEmpty()) {
+            return "Docker Compose unavailable (docker compose produced no error text)";
+        }
+        String lower = err.toLowerCase();
+        if (lower.contains("not a docker command") || lower.contains("unknown command")
+                || lower.contains("not installed") || lower.contains("no such plugin")) {
+            return "Docker Compose plugin not installed; install docker-compose-plugin"
+                    + " (the legacy docker-compose v1 binary is not detected here)";
+        }
+        return "Docker Compose unavailable: " + err;
     }
 
     /**

@@ -114,12 +114,47 @@
           }}</a-option>
         </a-select>
       </a-form-item>
-      <a-form-item field="profile" :label="t('deployList.profile')">
-        <a-input
+      <!-- Profile：候选来自服务环境配置与编排内注入的 .env.<profile> 文件，也可手输（与后端 profile 格式校验一致） -->
+      <a-form-item
+        field="profile"
+        :label="t('deployList.profile')"
+        :help="t('deployList.profileHint')"
+      >
+        <a-select
           v-model="form.profile"
-          :max-length="32"
-          placeholder="prod / test"
-        />
+          allow-create
+          allow-search
+          allow-clear
+          :loading="profileLoading"
+          :placeholder="t('deployList.profilePlaceholder')"
+        >
+          <a-optgroup
+            v-if="envProfileOptions.length"
+            :label="t('deployList.profileGroupEnvConfig')"
+          >
+            <a-option
+              v-for="item in envProfileOptions"
+              :key="`env-${item.profile}`"
+              :value="item.profile"
+              :label="item.profile"
+            >
+              {{ item.profile }}（{{ item.envNames }}）
+            </a-option>
+          </a-optgroup>
+          <a-optgroup
+            v-if="fileProfileOptions.length"
+            :label="t('deployList.profileGroupFiles')"
+          >
+            <a-option
+              v-for="name in fileProfileOptions"
+              :key="`file-${name}`"
+              :value="name"
+              :label="name"
+            >
+              .env.{{ name }}
+            </a-option>
+          </a-optgroup>
+        </a-select>
       </a-form-item>
       <a-form-item field="jvmOpts" :label="t('deployList.jvmOpts')">
         <a-input
@@ -199,7 +234,7 @@
   } from '@/api/deploy';
   import { isTargetServer, type ServerItem } from '@/api/server';
   import { type ServiceItem } from '@/api/service';
-  import { type EnvInfo } from '@/api/env';
+  import { type EnvInfo, listServiceEnvConfig } from '@/api/env';
   import { fetchRepoRefs } from '@/api/repo';
   import type { Id } from '@/api/id';
   import { confirmByInput } from '@/utils/confirm-input';
@@ -296,6 +331,123 @@
     );
   });
 
+  // ---------- Profile 候选（服务环境配置 + 编排内下发的 .env.<profile> 文件） ----------
+  /** 与后端 DeployTaskCreateReq 保持一致：字母/数字/点/下划线/连字符，最长 32 */
+  const PROFILE_PATTERN = /^[a-zA-Z0-9._-]{1,32}$/;
+  /** 从文件名取 profile（只看基名，兼容 conf/.env.prod 这类相对路径） */
+  const ENV_FILE_PATTERN = /^\.env\.([a-zA-Z0-9._-]+)$/;
+  /** 多选服务时逐个查环境配置，超出上限不再请求（候选不全时可下拉手输） */
+  const PROFILE_QUERY_LIMIT = 10;
+
+  const profileLoading = ref(false);
+  const envProfileRecords = ref<{ profile: string; envName: string }[]>([]);
+  let profileSeq = 0;
+
+  /** 拉取所选服务的环境配置，收集其中维护的 Profile（失败静默，不阻断下拉手输） */
+  const loadProfileOptions = async () => {
+    const seq = ++profileSeq;
+    envProfileRecords.value = [];
+    const ids = form.serviceIds.slice(0, PROFILE_QUERY_LIMIT);
+    if (!ids.length) {
+      return;
+    }
+    profileLoading.value = true;
+    try {
+      const results = await Promise.allSettled(
+        ids.map((id) =>
+          listServiceEnvConfig(id, { customConfig: { showError: false } })
+        )
+      );
+      // 连续切换服务时丢弃旧响应，避免后到的结果覆盖前一次选择
+      if (seq !== profileSeq) {
+        return;
+      }
+      const records: { profile: string; envName: string }[] = [];
+      results.forEach((res) => {
+        if (res.status !== 'fulfilled') {
+          return;
+        }
+        (res.value.data || []).forEach((item) => {
+          const profile = String(item.profile || '').trim();
+          const envName = String(item.envName || item.envCode || '').trim();
+          if (
+            profile &&
+            !records.some((r) => r.profile === profile && r.envName === envName)
+          ) {
+            records.push({ profile, envName });
+          }
+        });
+      });
+      envProfileRecords.value = records;
+    } finally {
+      if (seq === profileSeq) {
+        profileLoading.value = false;
+      }
+    }
+  };
+
+  /** 环境配置候选：同一 Profile 合并所属环境名，多环境下能辨认出它给谁用 */
+  const envProfileOptions = computed(() => {
+    const merged = new Map<string, string[]>();
+    envProfileRecords.value.forEach(({ profile, envName }) => {
+      const names = merged.get(profile) || [];
+      if (envName && !names.includes(envName)) {
+        names.push(envName);
+      }
+      merged.set(profile, names);
+    });
+    return Array.from(merged, ([profile, names]) => ({
+      profile,
+      envNames: names.join('、'),
+    }));
+  });
+
+  /** 编排候选：所选服务「下发部署文件」步骤（含旧服务级文件）里的 .env.<profile> */
+  const fileProfileOptions = computed(() => {
+    const listed = new Set(envProfileOptions.value.map((item) => item.profile));
+    const names = new Set<string>();
+    props.services
+      .filter((svc) =>
+        form.serviceIds.some((id) => String(id) === String(svc.id))
+      )
+      .forEach((svc) => {
+        const paths: string[] = [];
+        (svc.pipelineSteps || []).forEach((step) => {
+          if (
+            step.type === 'deploy_files' &&
+            Array.isArray(step.config?.files)
+          ) {
+            (step.config.files as { path?: string }[]).forEach((file) =>
+              paths.push(String(file?.path || ''))
+            );
+          }
+        });
+        (svc.deployFiles || []).forEach((file) =>
+          paths.push(String(file.path || ''))
+        );
+        paths.forEach((path) => {
+          const matched = ENV_FILE_PATTERN.exec(
+            path.split(/[\\/]/).pop() || ''
+          );
+          if (matched && !listed.has(matched[1])) {
+            names.add(matched[1]);
+          }
+        });
+      });
+    return Array.from(names);
+  });
+
+  /** 换服务就重查候选（按 id 串比对，只替换一个服务、数量不变时也要重查） */
+  watch(
+    () => form.serviceIds.map((id) => String(id)).join(','),
+    () => {
+      loadProfileOptions();
+    }
+  );
+
+  /** 归一后的 Profile：allow-clear 会把 v-model 置为 undefined，统一按空串处理 */
+  const profileValue = computed(() => String(form.profile || '').trim());
+
   /** 目标下拉的地址展示：平台本机记录无 SSH 信息，显示固定文案 */
   const serverHostLabel = (s: ServerItem): string =>
     s.isLocal ? t('deployList.localMachineHost') : s.host;
@@ -351,6 +503,10 @@
       form.branch = '';
       branchLoaded = false;
       branchOptions.value = [];
+      // 作废上一次弹窗的在途候选请求，避开旧响应回填到新表单
+      profileSeq += 1;
+      profileLoading.value = false;
+      envProfileRecords.value = [];
     }
   );
 
@@ -413,7 +569,7 @@
         serviceIds: form.serviceIds,
         action: form.action,
         deployTag: form.deployTag,
-        profile: form.profile || undefined,
+        profile: profileValue.value || undefined,
         jvmOpts: form.jvmOpts || undefined,
         branch:
           form.action === 'update' && form.serviceIds.length === 1
@@ -437,7 +593,7 @@
    * 用户取消时保留弹窗（预检/创建），可返回调整后重试
    */
   const confirmProdIfNeeded = async (): Promise<boolean> => {
-    const isProd = /^prod/i.test(form.profile.trim());
+    const isProd = /^prod/i.test(profileValue.value);
     if (!isProd && form.action !== 'stop') {
       return true;
     }
@@ -490,6 +646,11 @@
       Message.warning(targetStaleText.value);
       return false;
     }
+    // 下拉手输的 Profile 先按后端口径校验，避免走完预检与二次确认才收到 400
+    if (profileValue.value && !PROFILE_PATTERN.test(profileValue.value)) {
+      Message.warning(t('deployList.profileInvalid'));
+      return false;
+    }
     const result = await runPreflight();
     if (!result) {
       // 预检请求异常：不阻断部署（预检本身不应成为故障点），二次确认后直接提交
@@ -528,18 +689,21 @@
     max-height: 360px;
     overflow: auto;
 
+    // 预检项可能返回多行排障说明（如 Docker 引擎不可达的原因与修法），顶端对齐让状态点落在首行
     .preflight-item {
       display: flex;
       gap: 8px;
-      align-items: center;
+      align-items: flex-start;
       padding: 6px 0;
       font-size: 13px;
+      line-height: 20px;
     }
 
     .preflight-dot {
       flex-shrink: 0;
       width: 8px;
       height: 8px;
+      margin-top: 6px;
       border-radius: 50%;
 
       &.pass {

@@ -35,6 +35,20 @@
         </div>
       </div>
 
+      <!-- 步骤名称：编排列表与部署日志展示用，可自定义以区分同类型的多套环境步骤 -->
+      <a-form-item
+        :label="t('serviceList.stepName')"
+        required
+        :help="t('serviceList.stepNameHint')"
+      >
+        <a-input
+          v-model="cs.name"
+          :max-length="STEP_NAME_MAX_LENGTH"
+          allow-clear
+          :placeholder="t('serviceList.stepNamePh')"
+        />
+      </a-form-item>
+
       <template v-if="cs.type === 'git_checkout'">
         <a-form-item :label="t('serviceList.stepRepoUrl')" required>
           <a-input
@@ -655,7 +669,12 @@
   import type { PipelineStep } from '@/api/service';
   import type { Id } from '@/api/id';
   import { LOCATION_COLOR, STEP_WITH_REQUIRES, stepMetaOf } from '../step-meta';
-  import { filesOfStep, validateStep } from '../composables/use-pipeline-steps';
+  import {
+    STEP_NAME_MAX_LENGTH,
+    filesOfStep,
+    validateStep,
+    validateStepName,
+  } from '../composables/use-pipeline-steps';
   import StepFileEditor from './step-file-editor.vue';
 
   const { t } = useI18n();
@@ -703,6 +722,8 @@
     visible: boolean;
     /** 当前编辑的步骤对象（form.pipelineSteps 内的引用，配置实时写回） */
     step: PipelineStep | null;
+    /** 整套编排：名称查重时比对其它步骤（同一编排内不允许重名） */
+    steps?: PipelineStep[];
     /** 步骤下标（标题展示用） */
     stepIndex: number;
     /** 凭据下拉 */
@@ -782,10 +803,15 @@
     return `${t('serviceList.stepEditTitle')}：${props.stepIndex + 1}. ${name}`;
   });
 
-  /** 步骤弹窗确认：校验当前步骤配置，不通过则阻止关闭 */
+  /** 步骤弹窗确认：先校验名称，再校验当前步骤配置，不通过则阻止关闭 */
   const onStepModalOk = () => {
     if (!cs.value) {
       return true;
+    }
+    const nameError = validateStepName(cs.value, props.steps || [], t);
+    if (nameError) {
+      Message.error(nameError);
+      return false;
     }
     const error = validateStep(cs.value, t);
     if (error) {

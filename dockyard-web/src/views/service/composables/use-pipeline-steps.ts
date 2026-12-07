@@ -245,6 +245,58 @@ export const validateStep = (
   }
 };
 
+/** 步骤名称长度上限（与后端 PipelineStepDef.validate 一致） */
+export const STEP_NAME_MAX_LENGTH = 64;
+
+/**
+ * 步骤名称校验：非空、不超长、同一编排内不重名
+ * <p>
+ * 名称只用于编排列表与部署日志展示，重名不影响执行，但会让多套环境并排的流水线难以定位
+ * @returns 错误文案（null=通过）
+ */
+export const validateStepName = (
+  step: PipelineStep,
+  steps: PipelineStep[],
+  t: TranslateFunction
+): string | null => {
+  const name = String(step.name || '').trim();
+  if (!name) {
+    return t('serviceList.stepNameRequired');
+  }
+  if (name.length > STEP_NAME_MAX_LENGTH) {
+    return t('serviceList.stepNameTooLong', { max: STEP_NAME_MAX_LENGTH });
+  }
+  const duplicated = steps.some(
+    (item) => item !== step && String(item.name || '').trim() === name
+  );
+  return duplicated ? t('serviceList.stepNameDuplicate', { name }) : null;
+};
+
+/** 整套编排的名称校验，返回首个问题步骤的下标与文案（null=通过）：重名只判后出现的那一个，便于定位刚改坏的步骤 */
+export const validateStepNames = (
+  steps: PipelineStep[],
+  t: TranslateFunction
+): { index: number; message: string } | null => {
+  const used = new Set<string>();
+  for (let i = 0; i < steps.length; i += 1) {
+    const name = String(steps[i]?.name || '').trim();
+    if (!name) {
+      return { index: i, message: t('serviceList.stepNameRequired') };
+    }
+    if (name.length > STEP_NAME_MAX_LENGTH) {
+      return {
+        index: i,
+        message: t('serviceList.stepNameTooLong', { max: STEP_NAME_MAX_LENGTH }),
+      };
+    }
+    if (used.has(name)) {
+      return { index: i, message: t('serviceList.stepNameDuplicate', { name }) };
+    }
+    used.add(name);
+  }
+  return null;
+};
+
 /**
  * 归一化步骤配置为后端格式（script 的 commandsText → commands 数组）
  */
@@ -351,7 +403,7 @@ export const normalizeSteps = (steps: PipelineStep[]): PipelineStep[] =>
     const parallelGroup = Number(step.parallelGroup);
     return {
       type: step.type,
-      name: step.name,
+      name: String(step.name || '').trim(),
       config,
       ...(condition ? { condition } : {}),
       ...(step.continueOnError ? { continueOnError: true } : {}),

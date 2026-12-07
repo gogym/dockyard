@@ -85,5 +85,8 @@ describe('locale 文案的 vue-i18n 消息语法', () => {
     );
     // 代理示例地址：{'@'} 要还原成字面 @，既不能丢也不能留下多余的转义反斜杠
     expect(t('serverList.proxyHint')).toContain('http://user:pass@host:port');
+    // 发起部署 Profile 说明：${PROFILE} 要原样呈现，不能被当成命名插值吃掉
+    // eslint-disable-next-line no-template-curly-in-string
+    expect(t('deployList.profileHint')).toContain('${PROFILE}');
   });
 });

@@ -127,6 +127,8 @@ export function testSsh(id: Id) {
  * SSH 连通性测试请求（按表单参数直接测试，无需先保存）
  */
 interface ServerTestData {
+  /** 编辑时的服务器 ID：凭据留空表示沿用已存凭据，后端仅用它取回凭据，连接参数一律按本请求 */
+  id?: Id;
   host: string;
   sshPort: number;
   sshUser: string;

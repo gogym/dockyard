@@ -1,4 +1,5 @@
 import { http } from '@/utils/http';
+import type { RequestConfig } from '@/utils/http';
 import type { Id } from './id';
 
 /**
@@ -86,9 +87,14 @@ export function deleteEnv(id: Id) {
 /**
  * 服务的环境配置列表
  * POST /env/service-config/list
+ * @param config 透传请求配置：发起部署弹窗为 Profile 下拉做候选补全，属于尽力而为场景，可传 showError:false 静默提示
  */
-export function listServiceEnvConfig(serviceId: Id) {
-  return http.post<ServiceEnvItem[]>('/env/service-config/list', { serviceId });
+export function listServiceEnvConfig(serviceId: Id, config?: RequestConfig) {
+  return http.post<ServiceEnvItem[]>(
+    '/env/service-config/list',
+    { serviceId },
+    config
+  );
 }
 
 /**
