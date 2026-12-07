@@ -125,4 +125,48 @@ class CommandFailureTest {
 
         assertTrue(hits.isEmpty(), hits.toString());
     }
+
+    @Test
+    void collect_detectsDubiousOwnershipAndQuotesBothFixes() {
+        String line = "fatal: detected dubious ownership in repository at '/home/gim-pro'";
+        CommandFailure.collect(hits, line);
+        // One checkout chain runs "(git remote add || git remote set-url)", so git prints the identical fatal
+        // twice; the duplicate must not be echoed back into errorMsg
+        CommandFailure.collect(hits, line);
+
+        assertEquals(1, hits.size(), hits.toString());
+
+        String message = CommandFailure.message(128, hits, "build machine gim (gimpro@10.0.0.9:22)");
+        assertTrue(message.contains("exit code 128"), message);
+        assertTrue(message.contains("likely the git repository is owned by a different user"), message);
+        assertFalse(message.contains("likely insufficient permissions"), message);
+        // Both fix options carry the real path, and the account is named from the execution location
+        assertTrue(message.contains("ls -ld '/home/gim-pro'"), message);
+        assertTrue(message.contains("git runs as 'gimpro'"), message);
+        assertTrue(message.contains("git config --global --add safe.directory '/home/gim-pro'"), message);
+        assertTrue(message.contains("sudo chown -R 'gimpro' '/home/gim-pro'"), message);
+        // The most common follow-up bug: setting the exemption under the wrong account
+        assertTrue(message.contains("safe.directory is per-user"), message);
+    }
+
+    @Test
+    void dubiousOwnership_withoutSshUserKeepsPlaceholder() {
+        CommandFailure.collect(hits, "fatal: detected dubious ownership in repository at '/home/gim-pro'");
+
+        // "platform host" names no account, so chown keeps a placeholder instead of guessing one
+        String message = CommandFailure.message(128, hits, "platform host");
+        assertTrue(message.contains("sudo chown -R <run user> '/home/gim-pro'"), message);
+        assertTrue(message.contains("either exempt the directory as the user running git"), message);
+        assertFalse(message.contains("git runs as '"), message);
+    }
+
+    @Test
+    void collect_ignoresOrdinaryGitFailures() {
+        // Other git fatals must not be misreported as an ownership mismatch
+        CommandFailure.collect(hits, "fatal: repository 'https://example.com/x.git/' not found");
+        CommandFailure.collect(hits, "fatal: unable to access: Failed to connect to github.com port 443");
+
+        assertTrue(hits.isEmpty(), hits.toString());
+        assertEquals("Command execution failed (exit code 128)", CommandFailure.message(128, hits, "platform host"));
+    }
 }
