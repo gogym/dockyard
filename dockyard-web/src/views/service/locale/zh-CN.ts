@@ -209,6 +209,9 @@ export default {
   'serviceList.stepCredential': '凭据库引用',
   'serviceList.stepCredentialPlaceholder': '请选择凭据库凭据',
   'serviceList.stepCredentialHint': '必须引用凭据库中的凭据，执行时按名解密（需先在凭据管理中创建）',
+  'serviceList.stepGitClean': '检出后清理未跟踪文件',
+  'serviceList.stepGitCleanHint':
+    '开启后在 checkout 完成时执行 git clean -ffd，删除工作区中未被 Git 跟踪的文件/目录（不影响 .gitignore 里的 node_modules/dist 构建缓存）。用于防止残留的旧编译产物（如与 .ts 同名的 .js）遮蔽最新源码，导致构建到旧代码',
   'serviceList.stepImage': '构建镜像',
   'serviceList.stepImagePh': '选择或输入构建镜像（如 maven:3.9-eclipse-temurin-21）',
   'serviceList.stepImageInputHint':

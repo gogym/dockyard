@@ -88,6 +88,12 @@
             </a-option>
           </a-select>
         </a-form-item>
+        <a-form-item
+          :label="t('serviceList.stepGitClean')"
+          :help="t('serviceList.stepGitCleanHint')"
+        >
+          <a-switch v-model="cs.config.clean" />
+        </a-form-item>
       </template>
 
       <template v-else-if="cs.type === 'script'">

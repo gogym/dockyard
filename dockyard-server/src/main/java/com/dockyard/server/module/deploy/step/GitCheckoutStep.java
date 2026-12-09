@@ -77,9 +77,13 @@ public class GitCheckoutStep extends AbstractStepExecutor {
             sink.append(header(ctx, displayUrl, branch)
                     + (shownProxy == null ? "" : " [via proxy " + shownProxy + "]"));
         }
+        // Opt-in workspace hygiene: after checkout, drop untracked files so stale artifacts
+        // (e.g. leftover .js emitted next to .ts by an earlier local build) cannot shadow the
+        // freshly checked-out sources and get compiled instead of them
+        boolean clean = config.bool("clean", false);
         runBuild(ctx, sink,
-                checkoutCommand(workspace, branch, effectiveUrl, proxy),
-                checkoutCommand(workspace, branch, displayUrl, shownProxy));
+                checkoutCommand(workspace, branch, effectiveUrl, proxy, clean),
+                checkoutCommand(workspace, branch, displayUrl, shownProxy, clean));
     }
 
     /** The log line announcing where the checkout runs and against which (masked) URL */
@@ -186,13 +190,28 @@ public class GitCheckoutStep extends AbstractStepExecutor {
      * deploy log can prove which revision was pulled instead of leaving "did it fetch the latest?" undeterminable
      */
     static String checkoutCommand(String workspace, String branch, String repoUrl) {
-        return checkoutCommand(workspace, branch, repoUrl, null);
+        return checkoutCommand(workspace, branch, repoUrl, null, false);
     }
 
     /**
      * Same as above with the executing machine's proxy (null = direct connection)
      */
     static String checkoutCommand(String workspace, String branch, String repoUrl, String proxy) {
+        return checkoutCommand(workspace, branch, repoUrl, proxy, false);
+    }
+
+    /**
+     * Same as above, optionally appending {@code git clean -ffd} after checkout.
+     * <p>
+     * The {@code clean} flag drives workspace hygiene: {@code git checkout -f -B} only overwrites
+     * tracked paths and never removes untracked files, so stale untracked artifacts survive every
+     * deploy and can shadow the real sources (Vite resolves {@code .js} ahead of {@code .ts}, so a
+     * leftover {@code foo.js} wins over the edited {@code foo.ts} and the build emits old code).
+     * {@code -ffd} removes untracked files and directories without {@code -x}, so {@code .gitignore}-
+     * covered caches (node_modules / dist) are preserved; only the untracked-but-not-ignored debris
+     * that pollutes the build context is cleared
+     */
+    static String checkoutCommand(String workspace, String branch, String repoUrl, String proxy, boolean clean) {
         String ws = workspace.trim();
         if (LocalShell.isWindowsStylePath(ws)) {
             String winWs = LocalShell.cmdQuote(ws.replace('/', '\\'));
@@ -203,6 +222,7 @@ public class GitCheckoutStep extends AbstractStepExecutor {
                     + " && (git remote add origin " + winUrl + " || git remote set-url origin " + winUrl + ")"
                     + " && git" + options + " fetch -q origin " + branch
                     + " && git checkout -q -f -B " + branch + " FETCH_HEAD"
+                    + (clean ? " && git clean -ffd" : "")
                     + " && git log -1 --oneline";
         }
         // After token embedding the URL may contain shell metacharacters (& %) and the workspace path may contain spaces; both must be quoted before concatenation
@@ -214,6 +234,7 @@ public class GitCheckoutStep extends AbstractStepExecutor {
                 + " && (git remote add origin " + urlArg + " || git remote set-url origin " + urlArg + ")"
                 + " && git" + options + " fetch -q origin " + branch
                 + " && git checkout -q -f -B " + branch + " FETCH_HEAD"
+                + (clean ? " && git clean -ffd" : "")
                 + " && git log -1 --oneline";
     }
 }

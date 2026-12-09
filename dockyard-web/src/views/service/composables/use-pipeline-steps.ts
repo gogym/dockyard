@@ -32,7 +32,13 @@ export const defaultConfig = (
 ): Record<string, unknown> => {
   switch (type) {
     case 'git_checkout':
-      return { repoUrl: '', branch: 'main', workspace: '', credential: '' };
+      return {
+        repoUrl: '',
+        branch: 'main',
+        workspace: '',
+        credential: '',
+        clean: false,
+      };
     case 'script':
       return { commandsText: 'echo hello', where: 'local' };
     case 'docker_login':
@@ -390,6 +396,10 @@ export const normalizeSteps = (steps: PipelineStep[]): PipelineStep[] =>
     if (step.type === 'compose_deploy') {
       config.skipPull = config.skipPull === true;
       config.profileEnvFile = config.profileEnvFile === true;
+    }
+    if (step.type === 'git_checkout') {
+      // 检出后清理未跟踪文件开关：未勾选归一为 false（后端默认亦为 false）
+      config.clean = config.clean === true;
     }
     // 凭据引用：空值不下发，避免后端误判为引用
     if (!config.credential) {

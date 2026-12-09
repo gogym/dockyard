@@ -216,6 +216,25 @@ class GitCheckoutStepTest {
         assertTrue(command.contains("git -c \"http.proxy=" + PROXY + "\" -c \"https.proxy=" + PROXY + "\""), command);
     }
 
+    /** clean=true appends git clean -ffd after checkout (before the log line) on both shells */
+    @Test
+    void cleanFlagAppendsGitCleanAfterCheckout() {
+        String posix = GitCheckoutStep.checkoutCommand("/data/build/ws", "main", REPO_URL, null, true);
+        assertTrue(posix.contains("FETCH_HEAD && git clean -ffd && git log -1 --oneline"), posix);
+
+        String windows = GitCheckoutStep.checkoutCommand("D:\\build\\ws", "main", REPO_URL, null, true);
+        assertTrue(windows.contains("FETCH_HEAD && git clean -ffd && git log -1 --oneline"), windows);
+    }
+
+    /** Default (clean=false) must NOT clean, keeping caches and avoiding a behavior change for existing pipelines */
+    @Test
+    void cleanOffByDefault() {
+        assertFalse(GitCheckoutStep.checkoutCommand("/data/build/ws", "main", REPO_URL, null, false)
+                .contains("git clean"));
+        assertFalse(GitCheckoutStep.checkoutCommand("/data/build/ws", "main", REPO_URL)
+                .contains("git clean"));
+    }
+
     @Test
     void buildMachineProxyIsAppliedAndAnnounced() throws Exception {
         step.execute(remoteBuildContext(PROXY), buildStep("enc:cipher"), sink);

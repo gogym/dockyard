@@ -217,6 +217,9 @@ export default {
   'serviceList.stepCredential': 'Credential Reference',
   'serviceList.stepCredentialPlaceholder': 'Select a credential',
   'serviceList.stepCredentialHint': 'Required; resolved by name from the credential store at runtime (create it in Credentials first)',
+  'serviceList.stepGitClean': 'Clean untracked files after checkout',
+  'serviceList.stepGitCleanHint':
+    'When enabled, runs git clean -ffd after checkout to delete files/dirs not tracked by Git (leaves .gitignore-covered node_modules/dist caches untouched). Prevents stale compiled artifacts (e.g. a .js sitting next to its .ts) from shadowing the latest sources and being built instead of them',
   'serviceList.stepImage': 'Build Image',
   'serviceList.stepImagePh':
     'Select or type a build image (e.g. maven:3.9-eclipse-temurin-21)',
